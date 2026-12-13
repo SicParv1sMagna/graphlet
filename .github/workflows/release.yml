@@ -4,6 +4,8 @@ on:
   push:
     tags:
       - "@graphlet/core@*"
+      - "@graphlet/react@*"
+      - "@graphlet/svelte@*"
 
 permissions:
   contents: read
@@ -11,9 +13,8 @@ permissions:
 
 jobs:
   publish:
-    name: Publish @graphlet/core
+    name: Publish ${{ github.ref_name }}
     runs-on: ubuntu-latest
-
     environment: npm
 
     steps:
@@ -27,17 +28,60 @@ jobs:
           cache: npm
           registry-url: https://registry.npmjs.org/
 
+      - name: Install npm 11
+        run: npm install -g npm@^11.5.1
+
       - name: Install dependencies
         run: npm ci
 
-      - name: Typecheck
-        run: npm run core:typecheck
+      - name: Resolve package from tag
+        id: package
+        run: |
+          set -euo pipefail
 
-      - name: Test
-        run: npm run core:test
+          tag="${GITHUB_REF_NAME}"
 
-      - name: Build
+          if [[ ! "$tag" =~ ^@graphlet/(core|react|svelte)@(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)(-[0-9A-Za-z.-]+)?(\+[0-9A-Za-z.-]+)?$ ]]; then
+            echo "Tag must look like @graphlet/<core|react|svelte>@1.2.3"
+            echo "Received: ${tag}"
+            exit 1
+          fi
+
+          name="${tag%@*}"
+          version="${tag##*@}"
+
+          case "$name" in
+            @graphlet/core) dir="packages/core" ;;
+            @graphlet/react) dir="packages/react" ;;
+            @graphlet/svelte) dir="packages/svelte" ;;
+          esac
+
+          actual="$(node -p "require('./${dir}/package.json').version")"
+
+          if [ "$actual" != "$version" ]; then
+            echo "Tag version ${version} does not match ${dir}/package.json (${actual})."
+            exit 1
+          fi
+
+          echo "name=${name}" >> "$GITHUB_OUTPUT"
+          echo "version=${version}" >> "$GITHUB_OUTPUT"
+
+      - name: Check core
+        if: steps.package.outputs.name == '@graphlet/core'
+        run: npm run core:typecheck && npm run core:test
+
+      - name: Build core
         run: npm run core:build
 
+      - name: Check React adapter
+        if: steps.package.outputs.name == '@graphlet/react'
+        run: npm run react:typecheck && npm run react:build
+
+      - name: Check Svelte adapter
+        if: steps.package.outputs.name == '@graphlet/svelte'
+        run: npm run svelte:typecheck && npm run test -w @graphlet/svelte && npm run svelte:build
+
       - name: Publish to npm
-        run: npm publish -w @graphlet/core --provenance --access public
+        env:
+          PACKAGE_NAME: ${{ steps.package.outputs.name }}
+        run: npm publish -w "$PACKAGE_NAME" --provenance --access public
