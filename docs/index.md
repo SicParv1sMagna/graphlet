@@ -4,7 +4,7 @@ layout: home
 hero:
   name: Graphlet
   text: Typed headless graph runtime
-  tagline: Build graph-based flows with TypeScript and render them in React.
+  tagline: Build graph-based flows with TypeScript and render them in React or Svelte.
   actions:
     - theme: brand
       text: Get Started
@@ -12,6 +12,9 @@ hero:
     - theme: alt
       text: React Adapter
       link: /react/getting-started
+    - theme: alt
+      text: Svelte Adapter
+      link: /svelte/getting-started
     - theme: alt
       text: Open Demo
       link: /react/demo
@@ -23,4 +26,6 @@ features:
     details: Define graph transitions as [node, nextNodes] entries. Nodes can be strings, enums or other stable values.
   - title: React adapter
     details: Map graph nodes to React components and render the current node with GraphOutlet.
+  - title: Svelte adapter
+    details: Map graph nodes to Svelte components and render the current node with GraphOutlet.
 ---

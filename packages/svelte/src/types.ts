@@ -1,0 +1,45 @@
+import type { Graph, GraphEvent, GraphSnapshot } from "@graphlet/core";
+import type { Component } from "svelte";
+
+export type SvelteGraphNode = string | number | symbol;
+
+export type SvelteGraphEntries<Node extends SvelteGraphNode> = ReadonlyArray<
+  readonly [Node, readonly Node[]]
+>;
+
+export type AnySvelteGraph = Graph<any, any, any> & {
+  components: Record<PropertyKey, Component<any>>;
+};
+
+export type InferGraphNode<TGraph> =
+  TGraph extends Graph<infer Node, any, any> ? Node : never;
+
+export type InferGraphPayload<TGraph> =
+  TGraph extends Graph<any, infer Payload, any> ? Payload : never;
+
+export type InferGraphContext<TGraph> =
+  TGraph extends Graph<any, any, infer Context> ? Context : never;
+
+export type SvelteGraphOptions<
+  Node extends SvelteGraphNode,
+  Context,
+  Components extends Record<Node, Component<any>>
+> = {
+  initial: Node;
+  context?: Context;
+  components: Components;
+};
+
+export type UseGraphResult<TGraph extends Graph<any, any, any>> = {
+  snapshot: GraphSnapshot<InferGraphNode<TGraph>, InferGraphContext<TGraph>>;
+  event: GraphEvent<
+    InferGraphNode<TGraph>,
+    InferGraphPayload<TGraph>,
+    InferGraphContext<TGraph>
+  > | null;
+};
+
+export type GraphOutletProps<TGraph extends AnySvelteGraph> = {
+  graph: TGraph;
+  props?: Record<string, unknown>;
+};

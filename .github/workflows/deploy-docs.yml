@@ -43,16 +43,27 @@ jobs:
       - name: Build React adapter
         run: npm run react:build
 
+      - name: Build Svelte adapter
+        run: npm run svelte:build
+
       - name: Build docs
         run: npm run docs:build
 
       - name: Build React demo
         run: npm run example:react:build
 
+      - name: Build Svelte demo
+        run: npm run example:svelte:build
+
       - name: Copy React demo into Pages artifact
         run: |
           mkdir -p docs/.vitepress/dist/demo/react
           cp -R examples/react-basic/dist/* docs/.vitepress/dist/demo/react/
+
+      - name: Copy Svelte demo into Pages artifact
+        run: |
+          mkdir -p docs/.vitepress/dist/demo/svelte
+          cp -R examples/svelte-basic/dist/* docs/.vitepress/dist/demo/svelte/
 
       - name: Debug Pages artifact
         run: |

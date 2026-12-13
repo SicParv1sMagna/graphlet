@@ -1,0 +1,23 @@
+{
+  "name": "@graphlet/example-svelte-basic",
+  "private": true,
+  "version": "0.0.0",
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build",
+    "check": "svelte-check --tsconfig ./tsconfig.json",
+    "preview": "vite preview"
+  },
+  "dependencies": {
+    "@graphlet/core": "*",
+    "@graphlet/svelte": "*",
+    "svelte": "^5.0.0"
+  },
+  "devDependencies": {
+    "@sveltejs/vite-plugin-svelte": "^5.0.0",
+    "svelte-check": "^4.1.0",
+    "typescript": "^6.0.3",
+    "vite": "^6.0.0"
+  }
+}

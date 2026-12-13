@@ -12,7 +12,7 @@
   "scripts": {
     "dev": "npm run docs:dev",
     "build": "npm run build --workspaces",
-    "typecheck": "npm run core:typecheck && npm run core:build && npm run react:typecheck",
+    "typecheck": "npm run core:typecheck && npm run core:build && npm run react:typecheck && npm run svelte:typecheck",
     "test": "npm run test --workspaces --if-present",
     "lint": "eslint .",
     "lint:fix": "eslint . --fix",
@@ -25,12 +25,18 @@
     "react:build": "npm run build -w @graphlet/react",
     "react:typecheck": "npm run typecheck -w @graphlet/react",
     "react:clean": "npm run clean -w @graphlet/react",
+    "svelte:build": "npm run build -w @graphlet/svelte",
+    "svelte:typecheck": "npm run typecheck -w @graphlet/svelte",
+    "svelte:clean": "npm run clean -w @graphlet/svelte",
     "docs:dev": "npm run dev -w @graphlet/docs",
     "docs:build": "npm run build -w @graphlet/docs",
     "docs:preview": "npm run preview -w @graphlet/docs",
     "example:react": "npm run dev -w @graphlet/example-react-basic",
     "example:react:build": "npm run build -w @graphlet/example-react-basic",
-    "example:react:preview": "npm run preview -w @graphlet/example-react-basic"
+    "example:react:preview": "npm run preview -w @graphlet/example-react-basic",
+    "example:svelte": "npm run dev -w @graphlet/example-svelte-basic",
+    "example:svelte:build": "npm run build -w @graphlet/example-svelte-basic",
+    "example:svelte:preview": "npm run preview -w @graphlet/example-svelte-basic"
   },
   "overrides": {
     "react": ">=18",
@@ -57,6 +63,7 @@
     "eslint-plugin-react-refresh": "^0.4.24",
     "globals": "^17.6.0",
     "prettier": "^3.8.3",
+    "prettier-plugin-svelte": "^3.4.0",
     "typescript": "^6.0.3",
     "typescript-eslint": "^8.60.0"
   }

@@ -11,6 +11,7 @@ export default tseslint.config(
     ignores: [
       "**/node_modules/**",
       "**/dist/**",
+      "**/.svelte-kit/**",
       "**/.vitepress/cache/**",
       "**/.vitepress/dist/**",
       "**/coverage/**",
@@ -92,6 +93,19 @@ export default tseslint.config(
 
       "react/prop-types": "off",
       "react-refresh/only-export-components": "off"
+    }
+  },
+
+  {
+    files: ["packages/svelte/**/*.svelte.ts"],
+    languageOptions: {
+      globals: {
+        $state: "readonly",
+        $derived: "readonly",
+        $effect: "readonly",
+        $props: "readonly",
+        $bindable: "readonly"
+      }
     }
   },
 

@@ -10,6 +10,7 @@ export default defineConfig({
     nav: [
       { text: "Guide", link: "/guide/getting-started" },
       { text: "React", link: "/react/getting-started" },
+      { text: "Svelte", link: "/svelte/getting-started" },
       { text: "API", link: "/api/graph" },
       { text: "Demo", link: "/react/demo" }
     ],
@@ -35,10 +36,20 @@ export default defineConfig({
         ]
       },
       {
+        text: "Svelte",
+        items: [
+          { text: "Getting Started", link: "/svelte/getting-started" },
+          { text: "Svelte Graphs", link: "/svelte/svelte-graphs" },
+          { text: "GraphOutlet", link: "/svelte/graph-outlet" },
+          { text: "Demo", link: "/svelte/demo" }
+        ]
+      },
+      {
         text: "API",
         items: [
           { text: "Graph", link: "/api/graph" },
-          { text: "React Adapter", link: "/api/react" }
+          { text: "React Adapter", link: "/api/react" },
+          { text: "Svelte Adapter", link: "/api/svelte" }
         ]
       }
     ],
