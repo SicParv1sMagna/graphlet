@@ -165,6 +165,8 @@ graph.getSnapshot().next;
 
 Use `getAvailableNext()` when the UI should hide or disable blocked transitions.
 
+`hasAvailableNext()`, `canNext()`, `isBlocked()` and `next()` also use currently allowed next nodes. See [Inspection](/guide/inspection).
+
 ## Guards and context
 
 Guards are evaluated against the current context. After `setContext()`, the same edge can become allowed or blocked.
@@ -197,7 +199,7 @@ graph.current();
 // "welcome"
 ```
 
-Guards apply to `goTo()`, `canGo()` and `canGoTo()`.
+Guards apply to `goTo()`, `next()`, `canGo()`, `canGoTo()`, `canNext()`, `getAvailableNext()`, `hasAvailableNext()` and `isBlocked()`.
 
 ## Constructor errors
 

@@ -45,6 +45,7 @@ graph.getSnapshot();
 - Tuple-based graph entries
 - Typed payload and context
 - Transition guards
+- State inspection and `next()`
 - History and back navigation
 - Framework-agnostic subscriptions
 

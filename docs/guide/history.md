@@ -33,7 +33,7 @@ graph.getHistory();
 
 ## History after transitions
 
-Every successful transition adds the target node to history.
+Every successful transition adds the target node to history. This includes `goTo()` and `next()`.
 
 ```ts
 graph.goTo("step2");
@@ -52,6 +52,31 @@ graph.goTo("step3");
 graph.getHistory();
 // ["step1", "step2", "step4"]
 ```
+
+## Previous node
+
+`getPrevious()` returns the node before the current one in history.
+
+```ts
+graph.getPrevious();
+// "step2"
+```
+
+At the initial node, or after `clearHistory()`, it returns `undefined`.
+
+## Visited nodes
+
+`hasVisited()` checks whether a node is in the current history.
+
+```ts
+graph.hasVisited("step1");
+// true
+
+graph.hasVisited("step3");
+// false
+```
+
+After `back()` or `clearHistory()`, a node that is no longer in history is not visited.
 
 ## Check if back navigation is possible
 

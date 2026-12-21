@@ -87,7 +87,7 @@ This makes subscriptions convenient for UI adapters because they can render the 
 
 ## Transition event
 
-A successful `goTo()` emits a `transition` event.
+A successful `goTo()` or `next()` emits a `transition` event.
 
 ```ts
 graph.goTo("step2", {
@@ -119,7 +119,7 @@ The snapshot already contains the new current node.
 }
 ```
 
-Failed transitions do not notify subscribers.
+Failed transitions do not notify subscribers. This includes a rejected `next()`.
 
 ## Context event
 
