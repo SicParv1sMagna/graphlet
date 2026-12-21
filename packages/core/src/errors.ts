@@ -39,3 +39,17 @@ export class DuplicateGuardError extends GraphError {
     this.name = "DuplicateGuardError";
   }
 }
+
+export class DuplicatePluginError extends GraphError {
+  constructor(name: string) {
+    super(`Plugin already registered: ${name}`);
+    this.name = "DuplicatePluginError";
+  }
+}
+
+export class InvalidPluginError extends GraphError {
+  constructor(message: string) {
+    super(message);
+    this.name = "InvalidPluginError";
+  }
+}

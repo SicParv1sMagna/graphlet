@@ -97,3 +97,7 @@ function DebugPanel({ graph }) {
   );
 }
 ```
+
+## Plugins
+
+`createReactGraph()` does not accept `plugins`. It passes `initial` and `context` to `Graph`. Register plugins on a core `Graph`. See [Plugins](/guide/plugins).

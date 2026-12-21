@@ -134,6 +134,24 @@ The transition commits only when every function returns `true`. Middleware does 
 
 See [Middleware](/guide/middleware).
 
+## Plugin
+
+A plugin observes the graph from construction until `disposePlugins()`.
+
+```ts
+definePlugin({
+  name: "logger",
+
+  setup(graph) {
+    return graph.subscribe((snapshot, event) => {
+      console.log(event.type, snapshot.current);
+    });
+  }
+});
+```
+
+A plugin does not accept or reject transitions. See [Plugins](/guide/plugins).
+
 ## History
 
 Graphlet stores visited nodes.

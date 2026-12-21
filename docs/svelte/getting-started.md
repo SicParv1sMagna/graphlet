@@ -114,3 +114,7 @@ Use `useGraph` when the component needs reactive access to context, history or e
 Read `snapshot` and `event` from the object `useGraph` returns. Destructuring them once copies the current value and will not update.
 
 Pass a getter (`() => graph`) when `graph` is a prop. A module-level graph can be passed directly: `useGraph(graph)`.
+
+## Plugins
+
+`createComponentGraph()` does not accept `plugins`. It passes `initial` and `context` to `Graph`. Register plugins on a core `Graph`. See [Plugins](/guide/plugins).

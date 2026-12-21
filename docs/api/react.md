@@ -115,3 +115,9 @@ const graph = createReactGraph<Payload, Context>()(
   }
 );
 ```
+
+## Plugins
+
+`ReactGraphOptions` is `initial`, `context` and `components`. `createReactGraph()` passes `initial` and `context` to `Graph`. It does not accept or forward `plugins`.
+
+Register plugins on a core `Graph`. See [Plugins](/guide/plugins).

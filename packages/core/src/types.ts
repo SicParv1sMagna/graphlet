@@ -38,11 +38,34 @@ export type GraphMiddleware<Node, Payload = unknown, Context = undefined> = (
   params: MiddlewareParams<Node, Payload, Context>
 ) => boolean;
 
+export type PluginCleanup = () => void;
+
+export type PluginAPI<Node, Payload = unknown, Context = undefined> = {
+  readonly current: () => Node;
+  readonly getSnapshot: () => GraphSnapshot<Node, Context>;
+  readonly getContext: () => Readonly<Context>;
+  readonly getHistory: () => Node[];
+  readonly getNodes: () => Node[];
+  readonly getEdges: () => Array<[Node, Node]>;
+  readonly subscribe: (
+    listener: GraphListener<Node, Payload, Context>
+  ) => PluginCleanup;
+};
+
+export type GraphPlugin<Node, Payload = unknown, Context = undefined> = {
+  readonly name: string;
+
+  readonly setup: (
+    graph: PluginAPI<Node, Payload, Context>
+  ) => void | PluginCleanup;
+};
+
 export type GraphOptions<Node, Context = undefined, Payload = unknown> = {
   initial?: Node;
   context?: Context;
   guards?: GuardEntries<Node, Context>;
   middleware?: ReadonlyArray<GraphMiddleware<Node, Payload, Context>>;
+  plugins?: ReadonlyArray<GraphPlugin<Node, Payload, Context>>;
 };
 
 export type GraphSnapshot<Node, Context = undefined> = {

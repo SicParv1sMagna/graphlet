@@ -22,8 +22,11 @@ import type {
   MiddlewareSource,
   NextFailureReason,
   NextResult,
-  TransitionFailureReason
+  TransitionFailureReason,
+  PluginAPI
 } from "./types.js";
+
+import { PluginManager } from "./PluginManager.js";
 
 export class Graph<Node, Payload = unknown, Context = undefined> {
   private readonly adjacency = new Map<Node, Node[]>();
@@ -41,6 +44,7 @@ export class Graph<Node, Payload = unknown, Context = undefined> {
   private readonly middleware: ReadonlyArray<
     GraphMiddleware<Node, Payload, Context>
   >;
+  private readonly pluginManager: PluginManager<Node, Payload, Context>;
 
   private isRunningMiddleware = false;
 
@@ -72,6 +76,12 @@ export class Graph<Node, Payload = unknown, Context = undefined> {
     for (const [from, to, guard] of options.guards ?? []) {
       this.registerGuard(from, to, guard);
     }
+
+    this.pluginManager = new PluginManager<Node, Payload, Context>(
+      this.createPluginAPI()
+    );
+
+    this.pluginManager.install(options.plugins ?? []);
   }
 
   hasNode(node: Node): boolean {
@@ -352,16 +362,40 @@ export class Graph<Node, Payload = unknown, Context = undefined> {
   }
 
   subscribe(listener: GraphListener<Node, Payload, Context>): () => void {
+    const alreadySubscribed = this.listeners.has(listener);
+
     this.listeners.add(listener);
 
-    listener(this.getSnapshot(), {
-      type: "init",
-      current: this.currentNode
-    });
+    try {
+      listener(this.getSnapshot(), {
+        type: "init",
+        current: this.currentNode
+      });
+    } catch (error) {
+      if (!alreadySubscribed) {
+        this.listeners.delete(listener);
+      }
+
+      throw error;
+    }
 
     return () => {
       this.listeners.delete(listener);
     };
+  }
+
+  hasPlugin(name: string): boolean {
+    return this.pluginManager.has(name);
+  }
+
+  getPlugins(): string[] {
+    return this.pluginManager.getNames();
+  }
+
+  disposePlugins(): void {
+    this.assertWritable();
+
+    this.pluginManager.dispose();
   }
 
   private assertWritable(): void {
@@ -428,6 +462,24 @@ export class Graph<Node, Payload = unknown, Context = undefined> {
       to,
       current: to,
       payload
+    };
+  }
+
+  private createPluginAPI(): PluginAPI<Node, Payload, Context> {
+    return {
+      current: () => this.current(),
+
+      getSnapshot: () => this.getSnapshot(),
+
+      getContext: () => this.getContext(),
+
+      getHistory: () => this.getHistory(),
+
+      getNodes: () => this.getNodes(),
+
+      getEdges: () => this.getEdges(),
+
+      subscribe: (listener) => this.subscribe(listener)
     };
   }
 
