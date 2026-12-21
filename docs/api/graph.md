@@ -47,6 +47,7 @@ Example:
   initial?: Node;
   context?: Context;
   guards?: Array<[from, to, guard]>;
+  middleware?: Array<(params) => boolean>;
 }
 ```
 
@@ -63,6 +64,22 @@ Guard entries:
 A guard receives `{ from, to, context }` and allows the transition only when it returns `true`.
 
 See [Guards](/guide/guards).
+
+A middleware function receives the transition that is about to commit:
+
+```ts
+{
+  from: Node;
+  to: Node;
+  context: Context;
+  payload: Payload | undefined;
+  source: "goTo" | "next";
+}
+```
+
+Functions run in registration order. The transition commits only when every function returns `true`. Any other return value rejects it. Middleware does not run for inspection, `back()` or `reset()`.
+
+See [Middleware](/guide/middleware).
 
 ## current
 
@@ -229,7 +246,7 @@ graph.assertNode("step1");
 
 Checks if a transition from one node to another is currently allowed.
 
-The edge must exist and the guard, if any, must pass.
+The edge must exist and the guard, if any, must pass. This check does not run middleware.
 
 ```ts
 graph.canGo("step1", "step2");
@@ -295,13 +312,27 @@ If the edge exists but the guard returns `false`:
 }
 ```
 
+If the edge and guard allow the transition, but middleware does not return `true`:
+
+```ts
+{
+  ok: false,
+  reason: "MIDDLEWARE_REJECTED",
+  from: "welcome",
+  to: "profile"
+}
+```
+
 Failure reasons:
 
 ```ts
 "UNKNOWN_NODE"
 "TRANSITION_NOT_ALLOWED"
 "GUARD_REJECTED"
+"MIDDLEWARE_REJECTED"
 ```
+
+Middleware runs only after the other three checks pass. Calling `goTo()`, `next()`, `setContext()`, `back()`, `clearHistory()` or `reset()` from inside middleware throws `Cannot mutate graph while middleware is running`.
 
 ## next
 
@@ -344,12 +375,24 @@ Failure result:
 }
 ```
 
+If one next node is allowed, but middleware does not return `true`:
+
+```ts
+{
+  ok: false,
+  reason: "MIDDLEWARE_REJECTED",
+  from: "step1",
+  available: ["step2"]
+}
+```
+
 Failure reasons:
 
 ```ts
 "TERMINAL_NODE"
 "NO_AVAILABLE_TRANSITIONS"
 "AMBIGUOUS_TRANSITION"
+"MIDDLEWARE_REJECTED"
 ```
 
 See [Inspection](/guide/inspection).

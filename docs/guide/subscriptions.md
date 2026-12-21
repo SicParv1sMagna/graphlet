@@ -119,7 +119,7 @@ The snapshot already contains the new current node.
 }
 ```
 
-Failed transitions do not notify subscribers. This includes a rejected `next()`.
+Failed transitions do not notify subscribers. This includes a rejected guard, rejected middleware and a rejected `next()`.
 
 ## Context event
 

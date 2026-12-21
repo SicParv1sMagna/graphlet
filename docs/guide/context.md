@@ -4,7 +4,7 @@ Context is user-defined data stored inside the graph runtime.
 
 Graphlet does not interpret context. It only stores it, returns it in snapshots and notifies listeners when it changes.
 
-Guards receive the current context when a transition is checked. See [Guards](/guide/guards).
+Guards receive the current context when a transition is checked. Middleware receives it when `goTo()` or `next()` is about to commit. See [Guards](/guide/guards) and [Middleware](/guide/middleware).
 
 ## Create graph with context
 

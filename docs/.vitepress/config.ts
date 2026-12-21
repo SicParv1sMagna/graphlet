@@ -23,6 +23,7 @@ export default defineConfig({
           { text: "Core Concepts", link: "/guide/core-concepts" },
           { text: "Context", link: "/guide/context" },
           { text: "Guards", link: "/guide/guards" },
+          { text: "Middleware", link: "/guide/middleware" },
           { text: "Inspection", link: "/guide/inspection" },
           { text: "History", link: "/guide/history" },
           { text: "Subscriptions", link: "/guide/subscriptions" }

@@ -61,7 +61,7 @@ The transition is allowed only when the guard returns `true`.
 ["login", "profile", ({ context }) => context.authorized]
 ```
 
-Graphlet does not pass payload to guards. Guards are evaluated from the current node, target node and current context.
+Graphlet does not pass payload to guards. Guards are evaluated from the current node, target node and current context. For a check that runs on every transition and can read payload, see [Middleware](/guide/middleware).
 
 If an edge has no guard, the transition is allowed as soon as the edge exists.
 
@@ -106,17 +106,20 @@ graph.goTo("profile", {
 
 ## Failure reasons
 
-`goTo()` can fail for three reasons:
+`goTo()` can fail for four reasons:
 
 ```ts
 "UNKNOWN_NODE"
 "TRANSITION_NOT_ALLOWED"
 "GUARD_REJECTED"
+"MIDDLEWARE_REJECTED"
 ```
 
 `TRANSITION_NOT_ALLOWED` means the edge does not exist.
 
 `GUARD_REJECTED` means the edge exists, but the guard blocked it.
+
+`MIDDLEWARE_REJECTED` means the edge and guard allowed the transition, but [middleware](/guide/middleware) blocked it. Guards run first. A rejected guard does not call middleware.
 
 ## Check transitions
 
