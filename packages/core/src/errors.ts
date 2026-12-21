@@ -25,3 +25,17 @@ export class InvalidInitialNodeError extends GraphError {
     this.name = "InvalidInitialNodeError";
   }
 }
+
+export class InvalidGuardEdgeError extends GraphError {
+  constructor(from: string, to: string) {
+    super(`Cannot register guard for missing edge: ${from} -> ${to}`);
+    this.name = "InvalidGuardEdgeError";
+  }
+}
+
+export class DuplicateGuardError extends GraphError {
+  constructor(from: string, to: string) {
+    super(`Guard already exists for edge: ${from} -> ${to}`);
+    this.name = "DuplicateGuardError";
+  }
+}

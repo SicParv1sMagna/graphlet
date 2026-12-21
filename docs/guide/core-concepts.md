@@ -71,7 +71,7 @@ A transition moves the runtime from the current node to another node.
 graph.goTo("active");
 ```
 
-The transition succeeds only if there is an edge from the current node to the target node.
+The transition succeeds only if there is an edge from the current node to the target node and the guard for that edge, if any, returns `true`.
 
 ## Payload
 
@@ -95,6 +95,23 @@ graph.setContext(nextContext);
 ```
 
 Graphlet does not interpret context.
+
+## Guard
+
+A guard is a function attached to an edge.
+
+```ts
+["login", "profile", ({ context }) => context.authorized]
+```
+
+The edge still exists. The guard decides whether `goTo()` can use it with the current context.
+
+```ts
+graph.canGoTo("profile");
+graph.getAvailableNext();
+```
+
+See [Guards](/guide/guards).
 
 ## History
 

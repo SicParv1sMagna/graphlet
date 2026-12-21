@@ -75,7 +75,7 @@ graph.goTo("profile");
 
 ## Invalid transition
 
-Graphlet only allows transitions that exist in the graph.
+Graphlet only allows transitions that exist in the graph. An edge can also be blocked by a [guard](/guide/guards).
 
 ```ts
 graph.goTo("welcome");

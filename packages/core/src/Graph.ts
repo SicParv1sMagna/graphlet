@@ -1,5 +1,7 @@
 import {
+  DuplicateGuardError,
   EmptyGraphError,
+  InvalidGuardEdgeError,
   InvalidInitialNodeError,
   UnknownNodeError
 } from "./errors.js";
@@ -10,9 +12,11 @@ import type {
   GoToResult,
   GraphEntries,
   GraphEvent,
+  GraphGuard,
   GraphListener,
   GraphOptions,
-  GraphSnapshot
+  GraphSnapshot,
+  TransitionFailureReason
 } from "./types.js";
 
 export class Graph<Node, Payload = unknown, Context = undefined> {
@@ -22,8 +26,13 @@ export class Graph<Node, Payload = unknown, Context = undefined> {
   private currentNode: Node;
   private currentContext: Context;
   private readonly history: Node[];
+  private readonly adjancency = new Map<Node, Node[]>();
 
   private readonly listeners = new Set<GraphListener<Node, Payload, Context>>();
+  private readonly guards = new Map<
+    Node,
+    Map<Node, GraphGuard<Node, Context>>
+  >();
 
   constructor(
     entries: GraphEntries<Node>,
@@ -48,10 +57,18 @@ export class Graph<Node, Payload = unknown, Context = undefined> {
     this.currentNode = initial;
     this.currentContext = options.context as Context;
     this.history = [initial];
+
+    for (const [from, to, guard] of options.guards ?? []) {
+      this.registerGuard(from, to, guard);
+    }
   }
 
   hasNode(node: Node): boolean {
     return this.adjacency.has(node);
+  }
+
+  hasEdge(from: Node, to: Node): boolean {
+    return this.adjacency.get(from)?.includes(to) ?? false;
   }
 
   assertNode(node: Node): void {
@@ -68,6 +85,12 @@ export class Graph<Node, Payload = unknown, Context = undefined> {
     this.assertNode(node);
 
     return [...(this.adjacency.get(node) ?? [])];
+  }
+
+  getAvailableNext(node = this.currentNode): Node[] {
+    return this.getNext(node).filter(
+      (to) => this.hasNode(to) && this.passesGuard(node, to)
+    );
   }
 
   getEdges(): Array<[Node, Node]> {
@@ -104,7 +127,7 @@ export class Graph<Node, Payload = unknown, Context = undefined> {
   }
 
   canGo(from: Node, to: Node): boolean {
-    return this.adjacency.get(from)?.includes(to) ?? false;
+    return this.getTransitionFailure(from, to) === undefined;
   }
 
   canGoTo(to: Node): boolean {
@@ -112,27 +135,18 @@ export class Graph<Node, Payload = unknown, Context = undefined> {
   }
 
   goTo(to: Node, payload?: Payload): GoToResult<Node, Payload> {
-    if (!this.hasNode(to)) {
-      return {
-        ok: false,
-        reason: "UNKNOWN_NODE",
-        from: this.currentNode,
-        to,
-        payload
-      };
-    }
-
-    if (!this.canGoTo(to)) {
-      return {
-        ok: false,
-        reason: "TRANSITION_NOT_ALLOWED",
-        from: this.currentNode,
-        to,
-        payload
-      };
-    }
-
     const from = this.currentNode;
+    const reason = this.getTransitionFailure(from, to);
+
+    if (reason !== undefined) {
+      return {
+        ok: false,
+        reason,
+        from,
+        to,
+        payload
+      };
+    }
 
     this.currentNode = to;
     this.history.push(to);
@@ -265,5 +279,58 @@ export class Graph<Node, Payload = unknown, Context = undefined> {
     for (const listener of this.listeners) {
       listener(snapshot, event);
     }
+  }
+
+  private registerGuard(
+    from: Node,
+    to: Node,
+    guard: GraphGuard<Node, Context>
+  ): void {
+    this.assertNode(from);
+    this.assertNode(to);
+
+    if (!this.hasEdge(from, to)) {
+      throw new InvalidGuardEdgeError(String(from), String(to));
+    }
+
+    let targets = this.guards.get(from);
+
+    if (!targets) {
+      targets = new Map<Node, GraphGuard<Node, Context>>();
+      this.guards.set(from, targets);
+    }
+
+    if (targets.has(to)) {
+      throw new DuplicateGuardError(String(from), String(to));
+    }
+
+    targets.set(to, guard);
+  }
+
+  private passesGuard(from: Node, to: Node): boolean {
+    const guard = this.guards.get(from)?.get(to);
+
+    if (!guard) return true;
+
+    return (
+      guard({
+        from,
+        to,
+        context: this.currentContext
+      }) === true
+    );
+  }
+
+  private getTransitionFailure(
+    from: Node,
+    to: Node
+  ): TransitionFailureReason | undefined {
+    if (!this.hasNode(to)) return "UNKNOWN_NODE";
+
+    if (!this.hasEdge(from, to)) return "TRANSITION_NOT_ALLOWED";
+
+    if (!this.passesGuard(from, to)) return "GUARD_REJECTED";
+
+    return undefined;
   }
 }

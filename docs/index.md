@@ -21,7 +21,7 @@ hero:
 
 features:
   - title: Headless core
-    details: Graphlet manages graph state, transitions, context, history and subscriptions without depending on UI frameworks.
+    details: Graphlet manages graph state, transitions, guards, context, history and subscriptions without depending on UI frameworks.
   - title: Tuple-based graph API
     details: Define graph transitions as [node, nextNodes] entries. Nodes can be strings, enums or other stable values.
   - title: React adapter
