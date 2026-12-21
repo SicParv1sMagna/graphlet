@@ -34,4 +34,6 @@ export type {
   NextFailure,
   NextFailureReason,
   NextResult,
+  MiddlewareParams,
+  MiddlewareSource
 } from "./types.js";

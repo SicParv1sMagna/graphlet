@@ -20,12 +20,29 @@ export type GuardEntry<Node, Context = undefined> = readonly [
   guard: GraphGuard<Node, Context>
 ];
 
-export type GuardEntries<Node, Context = undefined> = ReadonlyArray<GuardEntry<Node, Context>>
+export type GuardEntries<Node, Context = undefined> = ReadonlyArray<
+  GuardEntry<Node, Context>
+>;
 
-export type GraphOptions<Node, Context = undefined> = {
+export type MiddlewareSource = "goTo" | "next";
+
+export type MiddlewareParams<Node, Payload = unknown, Context = undefined> = {
+  readonly from: Node;
+  readonly to: Node;
+  readonly context: Readonly<Context>;
+  readonly payload: Payload | undefined;
+  readonly source: MiddlewareSource;
+};
+
+export type GraphMiddleware<Node, Payload = unknown, Context = undefined> = (
+  params: MiddlewareParams<Node, Payload, Context>
+) => boolean;
+
+export type GraphOptions<Node, Context = undefined, Payload = unknown> = {
   initial?: Node;
   context?: Context;
   guards?: GuardEntries<Node, Context>;
+  middleware?: ReadonlyArray<GraphMiddleware<Node, Payload, Context>>;
 };
 
 export type GraphSnapshot<Node, Context = undefined> = {
@@ -92,10 +109,11 @@ export type GoToSuccess<Node, Payload = unknown> = {
   payload?: Payload;
 };
 
-export type TransitionFailureReason = 
+export type TransitionFailureReason =
   | "UNKNOWN_NODE"
   | "TRANSITION_NOT_ALLOWED"
-  | "GUARD_REJECTED";
+  | "GUARD_REJECTED"
+  | "MIDDLEWARE_REJECTED";
 
 export type GoToFailure<Node, Payload = unknown> = {
   ok: false;
@@ -109,22 +127,23 @@ export type GoToResult<Node, Payload = unknown> =
   | GoToSuccess<Node, Payload>
   | GoToFailure<Node, Payload>;
 
-export type NextFailureReason = 
+export type NextFailureReason =
   | "TERMINAL_NODE"
   | "NO_AVAILABLE_TRANSITIONS"
-  | "AMBIGUOUS_TRANSITION";
+  | "AMBIGUOUS_TRANSITION"
+  | "MIDDLEWARE_REJECTED";
 
 export type NextFailure<Node, Payload = unknown> = {
   ok: false;
   reason: NextFailureReason;
   from: Node;
   available: Node[];
-  payload?: Payload
-}
+  payload?: Payload;
+};
 
 export type NextResult<Node, Payload = unknown> =
   | GoToSuccess<Node, Payload>
-  | NextFailure<Node, Payload>
+  | NextFailure<Node, Payload>;
 
 export type BackResult<Node> =
   | {
