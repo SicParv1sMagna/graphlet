@@ -43,7 +43,7 @@ graph.getHistory();
 // ["step1", "step2", "step4"]
 ```
 
-Failed transitions do not change history.
+Failed transitions do not change history. This includes missing edges and rejected guards.
 
 ```ts
 graph.goTo("step3");

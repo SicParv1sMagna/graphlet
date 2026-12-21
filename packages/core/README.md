@@ -44,6 +44,7 @@ graph.getSnapshot();
 - Headless graph runtime
 - Tuple-based graph entries
 - Typed payload and context
+- Transition guards
 - History and back navigation
 - Framework-agnostic subscriptions
 

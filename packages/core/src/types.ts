@@ -4,9 +4,28 @@ export type GraphEntries<Node> = ReadonlyArray<
   readonly [Node, readonly Node[]]
 >;
 
+export type GuardParams<Node, Context = undefined> = {
+  readonly from: Node;
+  readonly to: Node;
+  readonly context: Context;
+};
+
+export type GraphGuard<Node, Context = undefined> = (
+  params: GuardParams<Node, Context>
+) => boolean;
+
+export type GuardEntry<Node, Context = undefined> = readonly [
+  from: Node,
+  to: Node,
+  guard: GraphGuard<Node, Context>
+];
+
+export type GuardEntries<Node, Context = undefined> = ReadonlyArray<GuardEntry<Node, Context>>
+
 export type GraphOptions<Node, Context = undefined> = {
   initial?: Node;
   context?: Context;
+  guards?: GuardEntries<Node, Context>;
 };
 
 export type GraphSnapshot<Node, Context = undefined> = {
@@ -73,9 +92,14 @@ export type GoToSuccess<Node, Payload = unknown> = {
   payload?: Payload;
 };
 
+export type TransitionFailureReason = 
+  | "UNKNOWN_NODE"
+  | "TRANSITION_NOT_ALLOWED"
+  | "GUARD_REJECTED";
+
 export type GoToFailure<Node, Payload = unknown> = {
   ok: false;
-  reason: "UNKNOWN_NODE" | "TRANSITION_NOT_ALLOWED";
+  reason: TransitionFailureReason;
   from: Node;
   to: Node;
   payload?: Payload;

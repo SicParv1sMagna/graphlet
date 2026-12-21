@@ -22,6 +22,7 @@ export default defineConfig({
           { text: "Getting Started", link: "/guide/getting-started" },
           { text: "Core Concepts", link: "/guide/core-concepts" },
           { text: "Context", link: "/guide/context" },
+          { text: "Guards", link: "/guide/guards" },
           { text: "History", link: "/guide/history" },
           { text: "Subscriptions", link: "/guide/subscriptions" }
         ]

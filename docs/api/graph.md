@@ -46,8 +46,23 @@ Example:
 {
   initial?: Node;
   context?: Context;
+  guards?: Array<[from, to, guard]>;
 }
 ```
+
+Guard entries:
+
+```ts
+[
+  "login",
+  "profile",
+  ({ context }) => context.authorized
+]
+```
+
+A guard receives `{ from, to, context }` and allows the transition only when it returns `true`.
+
+See [Guards](/guide/guards).
 
 ## current
 
@@ -76,6 +91,8 @@ Snapshot shape:
 }
 ```
 
+`next` lists structural next nodes. Guards do not filter this list. Use `getAvailableNext()` for currently allowed targets.
+
 ## getNodes
 
 Returns all nodes.
@@ -86,11 +103,22 @@ graph.getNodes();
 
 ## getNext
 
-Returns next nodes.
+Returns structural next nodes.
 
 ```ts
 graph.getNext();
 graph.getNext("step3");
+```
+
+This list ignores guards.
+
+## getAvailableNext
+
+Returns next nodes whose guards currently pass.
+
+```ts
+graph.getAvailableNext();
+graph.getAvailableNext("step3");
 ```
 
 ## getEdges
@@ -118,6 +146,14 @@ Checks if a node exists.
 graph.hasNode("step1");
 ```
 
+## hasEdge
+
+Checks if a structural edge exists. Guards are ignored.
+
+```ts
+graph.hasEdge("step1", "step2");
+```
+
 ## assertNode
 
 Throws if a node does not exist.
@@ -128,7 +164,9 @@ graph.assertNode("step1");
 
 ## canGo
 
-Checks if transition from one node to another exists.
+Checks if a transition from one node to another is currently allowed.
+
+The edge must exist and the guard, if any, must pass.
 
 ```ts
 graph.canGo("step1", "step2");
@@ -136,7 +174,7 @@ graph.canGo("step1", "step2");
 
 ## canGoTo
 
-Checks if transition from current node to target node exists.
+Checks if a transition from the current node to the target node is currently allowed.
 
 ```ts
 graph.canGoTo("step2");
@@ -144,7 +182,7 @@ graph.canGoTo("step2");
 
 ## goTo
 
-Moves to another node if transition is allowed.
+Moves to another node if the transition is allowed.
 
 ```ts
 graph.goTo("step2");
@@ -183,11 +221,23 @@ Failure result:
 }
 ```
 
+If the edge exists but the guard returns `false`:
+
+```ts
+{
+  ok: false,
+  reason: "GUARD_REJECTED",
+  from: "login",
+  to: "profile"
+}
+```
+
 Failure reasons:
 
 ```ts
 "UNKNOWN_NODE"
 "TRANSITION_NOT_ALLOWED"
+"GUARD_REJECTED"
 ```
 
 ## getContext
