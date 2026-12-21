@@ -30,5 +30,8 @@ export type {
   InitEvent,
   ResetEvent,
   TransitionEvent,
-  TransitionFailureReason
+  TransitionFailureReason,
+  NextFailure,
+  NextFailureReason,
+  NextResult,
 } from "./types.js";

@@ -52,6 +52,9 @@ welcome -> profile
 ```ts
 graph.current();
 // "welcome"
+
+graph.is("welcome");
+// true
 ```
 
 ## Read next nodes
@@ -72,6 +75,8 @@ graph.goTo("profile");
 //   current: "profile"
 // }
 ```
+
+When the current node has exactly one allowed next node, `next()` can move without naming the target. See [Inspection](/guide/inspection).
 
 ## Invalid transition
 

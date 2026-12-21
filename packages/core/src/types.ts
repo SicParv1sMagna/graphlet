@@ -109,6 +109,23 @@ export type GoToResult<Node, Payload = unknown> =
   | GoToSuccess<Node, Payload>
   | GoToFailure<Node, Payload>;
 
+export type NextFailureReason = 
+  | "TERMINAL_NODE"
+  | "NO_AVAILABLE_TRANSITIONS"
+  | "AMBIGUOUS_TRANSITION";
+
+export type NextFailure<Node, Payload = unknown> = {
+  ok: false;
+  reason: NextFailureReason;
+  from: Node;
+  available: Node[];
+  payload?: Payload
+}
+
+export type NextResult<Node, Payload = unknown> =
+  | GoToSuccess<Node, Payload>
+  | NextFailure<Node, Payload>
+
 export type BackResult<Node> =
   | {
       ok: true;

@@ -61,7 +61,10 @@ The runtime keeps track of the current node.
 
 ```ts
 graph.current();
+graph.is("idle");
 ```
+
+Graphlet can also inspect the initial node, terminal nodes, blocked nodes and currently allowed next nodes. See [Inspection](/guide/inspection).
 
 ## Transition
 
@@ -72,6 +75,12 @@ graph.goTo("active");
 ```
 
 The transition succeeds only if there is an edge from the current node to the target node and the guard for that edge, if any, returns `true`.
+
+When exactly one next node is currently allowed, `next()` can move without naming the target.
+
+```ts
+graph.next();
+```
 
 ## Payload
 

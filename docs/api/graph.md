@@ -72,6 +72,69 @@ Returns the current node.
 graph.current();
 ```
 
+## is
+
+Checks if the current node is the given node.
+
+```ts
+graph.is("step1");
+```
+
+## getInitial
+
+Returns the initial node.
+
+```ts
+graph.getInitial();
+```
+
+## isInitial
+
+Checks if the current node is the initial node.
+
+```ts
+graph.isInitial();
+```
+
+## isTerminal
+
+Checks if a node has no outgoing edges. Defaults to the current node.
+
+Guards are ignored.
+
+```ts
+graph.isTerminal();
+graph.isTerminal("step2");
+```
+
+## isBlocked
+
+Checks if a node has outgoing edges, but none of them are currently allowed. Defaults to the current node.
+
+A terminal node is not blocked.
+
+```ts
+graph.isBlocked();
+graph.isBlocked("step1");
+```
+
+## canNext
+
+Checks if `next()` can move. This is `true` only when exactly one next node is currently allowed.
+
+```ts
+graph.canNext();
+```
+
+## hasAvailableNext
+
+Checks if a node has at least one currently allowed next node. Defaults to the current node.
+
+```ts
+graph.hasAvailableNext();
+graph.hasAvailableNext("step1");
+```
+
 ## getSnapshot
 
 Returns the current runtime snapshot.
@@ -240,6 +303,57 @@ Failure reasons:
 "GUARD_REJECTED"
 ```
 
+## next
+
+Moves to the only currently allowed next node.
+
+```ts
+graph.next();
+```
+
+With payload:
+
+```ts
+graph.next({
+  source: "button"
+});
+```
+
+Success result is the same as `goTo()`:
+
+```ts
+{
+  ok: true,
+  from: "step1",
+  to: "step2",
+  current: "step2",
+  payload: {
+    source: "button"
+  }
+}
+```
+
+Failure result:
+
+```ts
+{
+  ok: false,
+  reason: "AMBIGUOUS_TRANSITION",
+  from: "step1",
+  available: ["step2", "step3"]
+}
+```
+
+Failure reasons:
+
+```ts
+"TERMINAL_NODE"
+"NO_AVAILABLE_TRANSITIONS"
+"AMBIGUOUS_TRANSITION"
+```
+
+See [Inspection](/guide/inspection).
+
 ## getContext
 
 Returns current context.
@@ -272,6 +386,24 @@ Returns visited nodes.
 ```ts
 graph.getHistory();
 ```
+
+## getPrevious
+
+Returns the previous node in history, or `undefined` when there is none.
+
+```ts
+graph.getPrevious();
+```
+
+## hasVisited
+
+Checks if a node is in the current history.
+
+```ts
+graph.hasVisited("step1");
+```
+
+After `back()` or `clearHistory()`, a node that is no longer in history is not visited.
 
 ## canGoBack
 

@@ -10,12 +10,15 @@ import type {
   BackResult,
   ContextUpdater,
   GoToResult,
+  GoToSuccess,
   GraphEntries,
   GraphEvent,
   GraphGuard,
   GraphListener,
   GraphOptions,
   GraphSnapshot,
+  NextFailureReason,
+  NextResult,
   TransitionFailureReason
 } from "./types.js";
 
@@ -26,7 +29,6 @@ export class Graph<Node, Payload = unknown, Context = undefined> {
   private currentNode: Node;
   private currentContext: Context;
   private readonly history: Node[];
-  private readonly adjancency = new Map<Node, Node[]>();
 
   private readonly listeners = new Set<GraphListener<Node, Payload, Context>>();
   private readonly guards = new Map<
@@ -81,13 +83,13 @@ export class Graph<Node, Payload = unknown, Context = undefined> {
     return [...this.adjacency.keys()];
   }
 
-  getNext(node = this.currentNode): Node[] {
+  getNext(node: Node = this.currentNode): Node[] {
     this.assertNode(node);
 
     return [...(this.adjacency.get(node) ?? [])];
   }
 
-  getAvailableNext(node = this.currentNode): Node[] {
+  getAvailableNext(node: Node = this.currentNode): Node[] {
     return this.getNext(node).filter(
       (to) => this.hasNode(to) && this.passesGuard(node, to)
     );
@@ -109,12 +111,50 @@ export class Graph<Node, Payload = unknown, Context = undefined> {
     return this.currentNode;
   }
 
+  is(node: Node): boolean {
+    return this.currentNode === node || Object.is(this.currentNode, node);
+  }
+
+  getInitial(): Node {
+    return this.initial;
+  }
+
+  isInitial(): boolean {
+    return this.is(this.initial);
+  }
+
+  isTerminal(node: Node = this.currentNode): boolean {
+    this.assertNode(node);
+
+    return (this.adjacency.get(node)?.length ?? 0) === 0;
+  }
+
+  isBlocked(node: Node = this.currentNode): boolean {
+    return !this.isTerminal(node) && !this.hasAvailableNext(node);
+  }
+
+  canNext(): boolean {
+    return this.getAvailableNext().length === 1;
+  }
+
+  hasAvailableNext(node: Node = this.currentNode): boolean {
+    return this.getAvailableNext(node).length > 0;
+  }
+
   getContext(): Context {
     return this.currentContext;
   }
 
   getHistory(): Node[] {
     return [...this.history];
+  }
+
+  getPrevious(): Node | undefined {
+    return this.history[this.history.length - 2];
+  }
+
+  hasVisited(node: Node): boolean {
+    return this.history.includes(node);
   }
 
   getSnapshot(): GraphSnapshot<Node, Context> {
@@ -148,23 +188,31 @@ export class Graph<Node, Payload = unknown, Context = undefined> {
       };
     }
 
-    this.currentNode = to;
-    this.history.push(to);
+    return this.commitTransition(to, payload);
+  }
 
-    this.notify({
-      type: "transition",
-      from,
-      to,
-      payload
-    });
+  next(payload?: Payload): NextResult<Node, Payload> {
+    const available = this.getAvailableNext();
 
-    return {
-      ok: true,
-      from,
-      to,
-      current: this.currentNode,
-      payload
-    };
+    let reason: NextFailureReason | undefined;
+
+    if (available.length === 0) {
+      reason = this.isTerminal() ? "TERMINAL_NODE" : "NO_AVAILABLE_TRANSITIONS";
+    } else if (available.length > 1) {
+      reason = "AMBIGUOUS_TRANSITION";
+    }
+
+    if (reason !== undefined) {
+      return {
+        ok: false,
+        reason,
+        from: this.currentNode,
+        available,
+        payload
+      };
+    }
+
+    return this.commitTransition(available[0]!, payload);
   }
 
   setContext(context: Context): GraphSnapshot<Node, Context>;
@@ -270,6 +318,31 @@ export class Graph<Node, Payload = unknown, Context = undefined> {
 
     return () => {
       this.listeners.delete(listener);
+    };
+  }
+
+  private commitTransition(
+    to: Node,
+    payload?: Payload
+  ): GoToSuccess<Node, Payload> {
+    const from = this.currentNode;
+
+    this.currentNode = to;
+    this.history.push(to);
+
+    this.notify({
+      type: "transition",
+      from,
+      to,
+      payload
+    });
+
+    return {
+      ok: true,
+      from,
+      to,
+      current: to,
+      payload
     };
   }
 
