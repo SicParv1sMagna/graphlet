@@ -80,7 +80,7 @@ When the current node has exactly one allowed next node, `next()` can move witho
 
 ## Invalid transition
 
-Graphlet only allows transitions that exist in the graph. An edge can also be blocked by a [guard](/guide/guards).
+Graphlet only allows transitions that exist in the graph. An edge can also be blocked by a [guard](/guide/guards). [Middleware](/guide/middleware) can still reject `goTo()` and `next()` after that check.
 
 ```ts
 graph.goTo("welcome");

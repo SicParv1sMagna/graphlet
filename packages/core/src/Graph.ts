@@ -15,8 +15,11 @@ import type {
   GraphEvent,
   GraphGuard,
   GraphListener,
+  GraphMiddleware,
   GraphOptions,
   GraphSnapshot,
+  MiddlewareParams,
+  MiddlewareSource,
   NextFailureReason,
   NextResult,
   TransitionFailureReason
@@ -35,10 +38,15 @@ export class Graph<Node, Payload = unknown, Context = undefined> {
     Node,
     Map<Node, GraphGuard<Node, Context>>
   >();
+  private readonly middleware: ReadonlyArray<
+    GraphMiddleware<Node, Payload, Context>
+  >;
+
+  private isRunningMiddleware = false;
 
   constructor(
     entries: GraphEntries<Node>,
-    options: GraphOptions<Node, Context> = {}
+    options: GraphOptions<Node, Context, Payload> = {}
   ) {
     for (const [node, next] of entries) {
       this.adjacency.set(node, [...next]);
@@ -59,6 +67,7 @@ export class Graph<Node, Payload = unknown, Context = undefined> {
     this.currentNode = initial;
     this.currentContext = options.context as Context;
     this.history = [initial];
+    this.middleware = [...(options.middleware ?? [])];
 
     for (const [from, to, guard] of options.guards ?? []) {
       this.registerGuard(from, to, guard);
@@ -175,6 +184,8 @@ export class Graph<Node, Payload = unknown, Context = undefined> {
   }
 
   goTo(to: Node, payload?: Payload): GoToResult<Node, Payload> {
+    this.assertWritable();
+
     const from = this.currentNode;
     const reason = this.getTransitionFailure(from, to);
 
@@ -188,10 +199,22 @@ export class Graph<Node, Payload = unknown, Context = undefined> {
       };
     }
 
+    if (!this.runMiddleware(to, payload, "goTo")) {
+      return {
+        ok: false,
+        reason: "MIDDLEWARE_REJECTED",
+        from,
+        to,
+        payload
+      };
+    }
+
     return this.commitTransition(to, payload);
   }
 
   next(payload?: Payload): NextResult<Node, Payload> {
+    this.assertWritable();
+
     const available = this.getAvailableNext();
 
     let reason: NextFailureReason | undefined;
@@ -212,7 +235,19 @@ export class Graph<Node, Payload = unknown, Context = undefined> {
       };
     }
 
-    return this.commitTransition(available[0]!, payload);
+    const to = available[0]!;
+
+    if (!this.runMiddleware(to, payload, "next")) {
+      return {
+        ok: false,
+        reason: "MIDDLEWARE_REJECTED",
+        from: this.currentNode,
+        available,
+        payload
+      };
+    }
+
+    return this.commitTransition(to, payload);
   }
 
   setContext(context: Context): GraphSnapshot<Node, Context>;
@@ -220,6 +255,8 @@ export class Graph<Node, Payload = unknown, Context = undefined> {
   setContext(
     nextContextOrUpdater: Context | ContextUpdater<Context>
   ): GraphSnapshot<Node, Context> {
+    this.assertWritable();
+
     const previousContext = this.currentContext;
 
     this.currentContext =
@@ -242,6 +279,8 @@ export class Graph<Node, Payload = unknown, Context = undefined> {
   }
 
   back(): BackResult<Node> {
+    this.assertWritable();
+
     if (!this.canGoBack()) {
       return {
         ok: false,
@@ -281,6 +320,8 @@ export class Graph<Node, Payload = unknown, Context = undefined> {
   }
 
   clearHistory(): GraphSnapshot<Node, Context> {
+    this.assertWritable();
+
     this.history.length = 0;
     this.history.push(this.currentNode);
 
@@ -293,6 +334,8 @@ export class Graph<Node, Payload = unknown, Context = undefined> {
   }
 
   reset(): GraphSnapshot<Node, Context> {
+    this.assertWritable();
+
     const from = this.currentNode;
 
     this.currentNode = this.initial;
@@ -319,6 +362,48 @@ export class Graph<Node, Payload = unknown, Context = undefined> {
     return () => {
       this.listeners.delete(listener);
     };
+  }
+
+  private assertWritable(): void {
+    if (this.isRunningMiddleware) {
+      throw new Error("Cannot mutate graph while middleware is running");
+    }
+  }
+
+  private runMiddleware(
+    to: Node,
+    payload: Payload | undefined,
+    source: MiddlewareSource
+  ): boolean {
+    if (this.middleware.length === 0) {
+      return true;
+    }
+
+    this.assertWritable();
+
+    const params: MiddlewareParams<Node, Payload, Context> = {
+      from: this.currentNode,
+      to,
+      context: this.currentContext,
+      payload,
+      source
+    };
+
+    this.isRunningMiddleware = true;
+
+    try {
+      Object.freeze(params);
+
+      for (const middleware of this.middleware) {
+        if (middleware(params) !== true) {
+          return false;
+        }
+      }
+
+      return true;
+    } finally {
+      this.isRunningMiddleware = false;
+    }
   }
 
   private commitTransition(

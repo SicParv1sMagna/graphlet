@@ -74,7 +74,7 @@ A transition moves the runtime from the current node to another node.
 graph.goTo("active");
 ```
 
-The transition succeeds only if there is an edge from the current node to the target node and the guard for that edge, if any, returns `true`.
+The transition succeeds only if there is an edge from the current node to the target node, the guard for that edge, if any, returns `true`, and every middleware function returns `true`.
 
 When exactly one next node is currently allowed, `next()` can move without naming the target.
 
@@ -92,7 +92,7 @@ graph.goTo("active", {
 });
 ```
 
-Graphlet does not interpret payload. It only passes it to transition events and result objects.
+Graphlet does not interpret payload. It passes payload to middleware, transition events and result objects.
 
 ## Context
 
@@ -121,6 +121,18 @@ graph.getAvailableNext();
 ```
 
 See [Guards](/guide/guards).
+
+## Middleware
+
+Middleware is a list of functions that run on every `goTo()` and `next()` after the edge and guard have allowed the transition.
+
+```ts
+({ from, to, context, payload, source }) => true
+```
+
+The transition commits only when every function returns `true`. Middleware does not affect `canGo()` or `getAvailableNext()`.
+
+See [Middleware](/guide/middleware).
 
 ## History
 

@@ -255,12 +255,13 @@ Failed `next()` calls do not change history and do not notify subscribers.
 
 ## Failure reasons
 
-`next()` can fail for three reasons:
+`next()` can fail for four reasons:
 
 ```ts
 "TERMINAL_NODE"
 "NO_AVAILABLE_TRANSITIONS"
 "AMBIGUOUS_TRANSITION"
+"MIDDLEWARE_REJECTED"
 ```
 
 `TERMINAL_NODE` means the current node has no outgoing edges.
@@ -268,6 +269,8 @@ Failed `next()` calls do not change history and do not notify subscribers.
 `NO_AVAILABLE_TRANSITIONS` means outgoing edges exist, but every guard currently rejects them.
 
 `AMBIGUOUS_TRANSITION` means more than one next node is currently allowed.
+
+`MIDDLEWARE_REJECTED` means one next node was allowed, but [middleware](/guide/middleware) blocked the move. Inspection does not run middleware.
 
 ## React and Svelte
 
