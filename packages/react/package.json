@@ -20,7 +20,7 @@
   "homepage": "https://sicparv1smagna.github.io/graphlet/react/getting-started.html",
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/sicparv1smagna/graphlet.git",
+    "url": "git+https://github.com/SicParv1sMagna/graphlet.git",
     "directory": "packages/react"
   },
   "bugs": {
