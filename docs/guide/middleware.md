@@ -194,7 +194,7 @@ graph.next();
 // Error: Cannot mutate graph while middleware is running
 ```
 
-`goTo()`, `next()`, `setContext()`, `back()`, `clearHistory()` and `reset()` are blocked for the duration of the call. The current node stays unchanged.
+`goTo()`, `next()`, `setContext()`, `back()`, `clearHistory()`, `reset()` and `disposePlugins()` are blocked for the duration of the call. The current node stays unchanged.
 
 If a middleware function throws, the lock is released and the graph stays on the current node. A later `goTo()` or `next()` can run.
 
@@ -203,3 +203,5 @@ If a middleware function throws, the lock is released and the graph stays on the
 Middleware belongs to the core `Graph` runtime.
 
 `createReactGraph()` and `createComponentGraph()` currently pass `initial` and `context` only. Register middleware on `Graph` itself.
+
+See also [Guards, middleware and plugins](/guide/plugins#guards-middleware-and-plugins).

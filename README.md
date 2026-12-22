@@ -2,6 +2,12 @@
 
 Typed headless graph runtime for TypeScript, React and Svelte flows.
 
+## Features
+
+- Typed graph runtime with guards, middleware, context and history
+- Plugin API for logging, analytics, monitoring and custom integrations
+- React and Svelte adapters
+
 ## Core
 
 ```bash
@@ -110,6 +116,39 @@ export const graph = createComponentGraph()(
   }
 );
 ```
+
+## Plugins
+
+A plugin observes the graph. It does not decide whether a transition is allowed. Use one for logging, analytics, debugging or another integration.
+
+```ts
+import { Graph, definePlugin } from "@graphlet/core";
+
+const logger = definePlugin({
+  name: "logger",
+
+  setup(graph) {
+    return graph.subscribe((snapshot, event) => {
+      console.log(event.type, snapshot.current);
+    });
+  }
+});
+
+const graph = new Graph(
+  [
+    ["welcome", ["profile"]],
+    ["profile", ["done"]],
+    ["done", []]
+  ] as const,
+  {
+    initial: "welcome",
+    plugins: [logger]
+  }
+);
+```
+
+- Guide: https://sicparv1smagna.github.io/graphlet/guide/plugins.html
+- API: https://sicparv1smagna.github.io/graphlet/api/plugins.html
 
 ## Links
 

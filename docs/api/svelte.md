@@ -121,3 +121,9 @@ const graph = createComponentGraph<Payload, Context>()(
   }
 );
 ```
+
+## Plugins
+
+`SvelteGraphOptions` is `initial`, `context` and `components`. `createComponentGraph()` passes `initial` and `context` to `Graph`. It does not accept or forward `plugins`.
+
+Register plugins on a core `Graph`. See [Plugins](/guide/plugins).

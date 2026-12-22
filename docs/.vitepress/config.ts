@@ -24,6 +24,7 @@ export default defineConfig({
           { text: "Context", link: "/guide/context" },
           { text: "Guards", link: "/guide/guards" },
           { text: "Middleware", link: "/guide/middleware" },
+          { text: "Plugins", link: "/guide/plugins" },
           { text: "Inspection", link: "/guide/inspection" },
           { text: "History", link: "/guide/history" },
           { text: "Subscriptions", link: "/guide/subscriptions" }
@@ -51,9 +52,14 @@ export default defineConfig({
         text: "API",
         items: [
           { text: "Graph", link: "/api/graph" },
+          { text: "Plugins", link: "/api/plugins" },
           { text: "React Adapter", link: "/api/react" },
           { text: "Svelte Adapter", link: "/api/svelte" }
         ]
+      },
+      {
+        text: "Examples",
+        items: [{ text: "Plugins", link: "/examples/plugins" }]
       }
     ],
 

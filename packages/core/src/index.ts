@@ -6,7 +6,9 @@ export {
   GraphError,
   InvalidGuardEdgeError,
   InvalidInitialNodeError,
-  UnknownNodeError
+  UnknownNodeError,
+  DuplicatePluginError,
+  InvalidPluginError
 } from "./errors.js";
 
 export type {
@@ -35,5 +37,10 @@ export type {
   NextFailureReason,
   NextResult,
   MiddlewareParams,
-  MiddlewareSource
+  MiddlewareSource,
+  GraphPlugin,
+  PluginAPI,
+  PluginCleanup
 } from "./types.js";
+
+export { definePlugin } from "./definePlugin.js";

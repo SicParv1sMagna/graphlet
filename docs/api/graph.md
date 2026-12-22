@@ -48,6 +48,7 @@ Example:
   context?: Context;
   guards?: Array<[from, to, guard]>;
   middleware?: Array<(params) => boolean>;
+  plugins?: Array<GraphPlugin>;
 }
 ```
 
@@ -80,6 +81,10 @@ A middleware function receives the transition that is about to commit:
 Functions run in registration order. The transition commits only when every function returns `true`. Any other return value rejects it. Middleware does not run for inspection, `back()` or `reset()`.
 
 See [Middleware](/guide/middleware).
+
+`plugins` is an optional list of plugins. Each plugin's `setup` runs during construction, from first to last. An omitted `plugins` option installs nothing.
+
+See [Plugins](/guide/plugins) and [Plugin API](/api/plugins).
 
 ## current
 
@@ -332,7 +337,7 @@ Failure reasons:
 "MIDDLEWARE_REJECTED"
 ```
 
-Middleware runs only after the other three checks pass. Calling `goTo()`, `next()`, `setContext()`, `back()`, `clearHistory()` or `reset()` from inside middleware throws `Cannot mutate graph while middleware is running`.
+Middleware runs only after the other three checks pass. Calling `goTo()`, `next()`, `setContext()`, `back()`, `clearHistory()`, `reset()` or `disposePlugins()` from inside middleware throws `Cannot mutate graph while middleware is running`.
 
 ## next
 
@@ -492,3 +497,42 @@ const unsubscribe = graph.subscribe((snapshot, event) => {
 
 unsubscribe();
 ```
+
+Plugin subscriptions use the same events. See [Plugins](/guide/plugins#subscribing-to-events).
+
+## hasPlugin
+
+Returns whether a plugin with this exact name is currently registered.
+
+```ts
+graph.hasPlugin("logger");
+```
+
+The result is `true` after construction when that name was installed, and `false` when it was not or after `disposePlugins()`.
+
+## getPlugins
+
+Returns the names of the plugins that are still registered, in registration order.
+
+```ts
+graph.getPlugins();
+// ["logger", "analytics"]
+```
+
+The array is a copy. Changing it does not add or remove plugins.
+
+## disposePlugins
+
+Runs plugin cleanup and unregisters every plugin.
+
+```ts
+graph.disposePlugins();
+```
+
+Cleanup runs in reverse registration order. Subscriptions created through the plugin API are removed. Listeners registered with `graph.subscribe()` stay in place.
+
+A second call does nothing. The current node, context, history, guards and middleware are left as they are. The graph can still transition. Disposed plugins are not installed again.
+
+Calling it from inside middleware throws `Cannot mutate graph while middleware is running`. The plugins stay registered.
+
+See [Plugin cleanup](/guide/plugins#plugin-cleanup).

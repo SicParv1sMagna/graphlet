@@ -246,3 +246,5 @@ function DebugPanel({ graph }) {
 ```
 
 Use low-level `subscribe()` directly only when you need custom integrations.
+
+Plugins use the same events. A subscription created inside a plugin is removed by `disposePlugins()`. See [Plugins](/guide/plugins).
