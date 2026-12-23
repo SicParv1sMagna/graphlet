@@ -66,9 +66,14 @@ Creates a graph with Svelte component mapping.
 const graph = createComponentGraph<Payload, Context>()(entries, {
   initial,
   context,
+  guards,
+  middleware,
+  plugins,
   components
 });
 ```
+
+`createSvelteGraph` and `createComponentGraph` are the same function. Every option except `components` is passed to `Graph`.
 
 ### GraphOutlet
 

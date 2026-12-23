@@ -1,4 +1,9 @@
-import type { Graph, GraphEvent, GraphSnapshot } from "@graphlet/core";
+import type {
+  Graph,
+  GraphEvent,
+  GraphOptions,
+  GraphSnapshot
+} from "@graphlet/core";
 import type { Component } from "svelte";
 
 export type SvelteGraphNode = string | number | symbol;
@@ -23,10 +28,10 @@ export type InferGraphContext<TGraph> =
 export type SvelteGraphOptions<
   Node extends SvelteGraphNode,
   Context,
-  Components extends Record<Node, Component<any>>
-> = {
+  Components extends Record<Node, Component<any>>,
+  Payload = unknown
+> = GraphOptions<Node, Context, Payload> & {
   initial: Node;
-  context?: Context;
   components: Components;
 };
 

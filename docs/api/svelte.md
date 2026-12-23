@@ -3,8 +3,15 @@
 The Svelte adapter exports a small set of helpers for Svelte 5.
 
 ```ts
-import { createComponentGraph, GraphOutlet, useGraph } from "@graphlet/svelte";
+import {
+  createComponentGraph,
+  createSvelteGraph,
+  GraphOutlet,
+  useGraph
+} from "@graphlet/svelte";
 ```
+
+`createSvelteGraph` and `createComponentGraph` are the same function.
 
 ## createComponentGraph
 
@@ -122,8 +129,19 @@ const graph = createComponentGraph<Payload, Context>()(
 );
 ```
 
-## Plugins
+## Options
 
-`SvelteGraphOptions` is `initial`, `context` and `components`. `createComponentGraph()` passes `initial` and `context` to `Graph`. It does not accept or forward `plugins`.
+`SvelteGraphOptions` extends [`GraphOptions`](/api/graph#options) with a required `components` map. `initial` is required.
 
-Register plugins on a core `Graph`. See [Plugins](/guide/plugins).
+```ts
+createComponentGraph<Payload, Context>()(entries, {
+  initial: "welcome",
+  context,
+  guards,
+  middleware,
+  plugins,
+  components
+});
+```
+
+Every option except `components` is passed to `Graph`. See [Guards](/guide/guards), [Middleware](/guide/middleware) and [Plugins](/guide/plugins).

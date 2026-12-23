@@ -244,6 +244,6 @@ Each edge can have at most one guard.
 
 Guards belong to the core `Graph` runtime.
 
-`createReactGraph()` and `createComponentGraph()` currently pass `initial` and `context` only. Register guards on `Graph` itself.
+`createReactGraph()` and `createComponentGraph()` accept `guards` and pass them to `Graph`.
 
 See also [Guards, middleware and plugins](/guide/plugins#guards-middleware-and-plugins).

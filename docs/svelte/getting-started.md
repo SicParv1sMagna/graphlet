@@ -115,6 +115,6 @@ Read `snapshot` and `event` from the object `useGraph` returns. Destructuring th
 
 Pass a getter (`() => graph`) when `graph` is a prop. A module-level graph can be passed directly: `useGraph(graph)`.
 
-## Plugins
+## Guards, middleware and plugins
 
-`createComponentGraph()` does not accept `plugins`. It passes `initial` and `context` to `Graph`. Register plugins on a core `Graph`. See [Plugins](/guide/plugins).
+`createComponentGraph()` accepts `guards`, `middleware` and `plugins` and forwards them to `Graph`. See [Guards](/guide/guards), [Middleware](/guide/middleware) and [Plugins](/guide/plugins).

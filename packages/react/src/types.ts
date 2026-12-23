@@ -1,4 +1,9 @@
-import type { Graph, GraphEvent, GraphSnapshot } from "@graphlet/core";
+import type {
+  Graph,
+  GraphEvent,
+  GraphOptions,
+  GraphSnapshot
+} from "@graphlet/core";
 import type { ComponentType } from "react";
 
 export type ReactGraphNode = string | number | symbol;
@@ -23,10 +28,10 @@ export type InferGraphContext<TGraph> =
 export type ReactGraphOptions<
   Node extends ReactGraphNode,
   Context,
-  Components extends Record<Node, ComponentType<any>>
-> = {
+  Components extends Record<Node, ComponentType<any>>,
+  Payload = unknown
+> = GraphOptions<Node, Context, Payload> & {
   initial: Node;
-  context?: Context;
   components: Components;
 };
 

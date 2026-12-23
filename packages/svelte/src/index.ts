@@ -1,4 +1,7 @@
-export { createComponentGraph } from "./createComponentGraph.js";
+export {
+  createComponentGraph,
+  createComponentGraph as createSvelteGraph
+} from "./createComponentGraph.js";
 export { default as GraphOutlet } from "./GraphOutlet.svelte";
 export { useGraph } from "./useGraph.svelte.js";
 

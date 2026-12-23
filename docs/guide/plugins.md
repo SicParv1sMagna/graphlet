@@ -440,6 +440,6 @@ Plugin listeners are not a later pass. They are subscribers registered through t
 
 Plugins belong to the core `Graph` runtime.
 
-`createReactGraph()` and `createComponentGraph()` currently pass `initial` and `context` only. Register plugins on `Graph` itself.
+`createReactGraph()` and `createComponentGraph()` accept `plugins` and pass them to `Graph`.
 
 See [React Adapter](/api/react) and [Svelte Adapter](/api/svelte).

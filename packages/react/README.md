@@ -59,10 +59,15 @@ const graph = createReactGraph<Payload, Context>()(
   {
     initial,
     context,
+    guards,
+    middleware,
+    plugins,
     components
   }
 );
 ```
+
+`createReactGraph` and `createComponentGraph` are the same function. Every option except `components` is passed to `Graph`.
 
 ### GraphOutlet
 
