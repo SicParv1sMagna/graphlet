@@ -5,10 +5,13 @@ The React adapter exports a small set of helpers.
 ```ts
 import {
   createReactGraph,
+  createComponentGraph,
   GraphOutlet,
   useGraph
 } from "@graphlet/react";
 ```
+
+`createReactGraph` and `createComponentGraph` are the same function.
 
 ## createReactGraph
 
@@ -116,8 +119,19 @@ const graph = createReactGraph<Payload, Context>()(
 );
 ```
 
-## Plugins
+## Options
 
-`ReactGraphOptions` is `initial`, `context` and `components`. `createReactGraph()` passes `initial` and `context` to `Graph`. It does not accept or forward `plugins`.
+`ReactGraphOptions` extends [`GraphOptions`](/api/graph#options) with a required `components` map. `initial` is required.
 
-Register plugins on a core `Graph`. See [Plugins](/guide/plugins).
+```ts
+createReactGraph<Payload, Context>()(entries, {
+  initial: "welcome",
+  context,
+  guards,
+  middleware,
+  plugins,
+  components
+});
+```
+
+Every option except `components` is passed to `Graph`. See [Guards](/guide/guards), [Middleware](/guide/middleware) and [Plugins](/guide/plugins).

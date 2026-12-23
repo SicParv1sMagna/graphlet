@@ -202,6 +202,6 @@ If a middleware function throws, the lock is released and the graph stays on the
 
 Middleware belongs to the core `Graph` runtime.
 
-`createReactGraph()` and `createComponentGraph()` currently pass `initial` and `context` only. Register middleware on `Graph` itself.
+`createReactGraph()` and `createComponentGraph()` accept `middleware` and pass it to `Graph`.
 
 See also [Guards, middleware and plugins](/guide/plugins#guards-middleware-and-plugins).

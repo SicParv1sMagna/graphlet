@@ -1,10 +1,12 @@
+import type { Component } from "svelte";
+
+import { Graph } from "@graphlet/core";
+
 import type {
   SvelteGraphEntries,
   SvelteGraphNode,
   SvelteGraphOptions
 } from "./types.js";
-import type { Component } from "svelte";
-import { Graph } from "@graphlet/core";
 
 type NodeOf<Entries extends SvelteGraphEntries<SvelteGraphNode>> =
   Entries[number][0];
@@ -12,22 +14,20 @@ type NodeOf<Entries extends SvelteGraphEntries<SvelteGraphNode>> =
 export function createComponentGraph<Payload = unknown, Context = undefined>() {
   return function create<
     const Entries extends SvelteGraphEntries<SvelteGraphNode>,
-    Node extends NodeOf<Entries> = NodeOf<Entries>,
-    Components extends Record<Node, Component<any>> = Record<
-      Node,
-      Component<any>
-    >
-  >(entries: Entries, options: SvelteGraphOptions<Node, Context, Components>) {
-    const graph = new Graph<Node, Payload, Context>(
-      entries as unknown as ReadonlyArray<readonly [Node, readonly Node[]]>,
-      {
-        initial: options.initial,
-        context: options.context
-      }
+    Components extends Record<NodeOf<Entries>, Component<any>>
+  >(
+    entries: Entries,
+    options: SvelteGraphOptions<NodeOf<Entries>, Context, Components, Payload>
+  ) {
+    const { components, ...graphOptions } = options;
+
+    const graph = new Graph<NodeOf<Entries>, Payload, Context>(
+      entries,
+      graphOptions
     );
 
     return Object.assign(graph, {
-      components: options.components
+      components
     });
   };
 }

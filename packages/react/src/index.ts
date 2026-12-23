@@ -1,4 +1,7 @@
-export { createComponentGraph } from "./createComponentGraph.js";
+export {
+  createComponentGraph,
+  createComponentGraph as createReactGraph
+} from "./createComponentGraph.js";
 export { GraphOutlet } from "./GraphOutlet.js";
 export { useGraph } from "./useGraph.js";
 

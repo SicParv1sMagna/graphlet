@@ -98,6 +98,6 @@ function DebugPanel({ graph }) {
 }
 ```
 
-## Plugins
+## Guards, middleware and plugins
 
-`createReactGraph()` does not accept `plugins`. It passes `initial` and `context` to `Graph`. Register plugins on a core `Graph`. See [Plugins](/guide/plugins).
+`createReactGraph()` accepts `guards`, `middleware` and `plugins` and forwards them to `Graph`. See [Guards](/guide/guards), [Middleware](/guide/middleware) and [Plugins](/guide/plugins).
