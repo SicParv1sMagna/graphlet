@@ -84,7 +84,12 @@ export type GraphPlugin<Node, Payload = unknown, Context = undefined> = {
   ) => void | PluginCleanup;
 };
 
-export type GraphOptions<Node, Context = undefined, Payload = unknown, Guards extends GuardEntries<Node, Context> = GuardEntries<Node, Context>> = {
+export type GraphOptions<
+  Node,
+  Context = undefined,
+  Payload = unknown,
+  Guards extends GuardEntries<Node, Context> = GuardEntries<Node, Context>
+> = {
   initial?: Node;
   context?: Context;
 
@@ -95,6 +100,7 @@ export type GraphOptions<Node, Context = undefined, Payload = unknown, Guards ex
 };
 
 export type GraphSnapshot<Node, Context = undefined> = {
+  pending: boolean;
   current: Node;
   next: Node[];
   context: Context;
@@ -106,6 +112,12 @@ export type TransitionEvent<Node, Payload = unknown> = {
   from: Node;
   to: Node;
   payload?: Payload;
+};
+
+export type PendingEvent<Node> = {
+  type: "pending";
+  current: Node;
+  pending: boolean;
 };
 
 export type ResetEvent<Node> = {
@@ -138,6 +150,7 @@ export type HistoryClearEvent<Node> = {
 };
 
 export type GraphEvent<Node, Payload = unknown, Context = undefined> =
+  | PendingEvent<Node>
   | TransitionEvent<Node, Payload>
   | ResetEvent<Node>
   | InitEvent<Node>

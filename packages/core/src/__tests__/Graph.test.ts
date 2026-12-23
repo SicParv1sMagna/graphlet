@@ -106,6 +106,7 @@ describe("Graph", () => {
       current: "step1",
       next: ["step2", "step3"],
       context: undefined,
+      pending: false,
       history: ["step1"]
     });
   });
@@ -216,6 +217,7 @@ describe("Graph", () => {
       current: "step1",
       next: ["step2", "step3"],
       context: undefined,
+      pending: false,
       history: ["step1"]
     });
 
@@ -237,6 +239,7 @@ describe("Graph", () => {
         current: "step1",
         next: ["step2", "step3"],
         context: undefined,
+        pending: false,
         history: ["step1"]
       },
       {
@@ -264,6 +267,7 @@ describe("Graph", () => {
         current: "step3",
         next: ["step4", "step5"],
         context: undefined,
+        pending: false,
         history: ["step1", "step3"]
       },
       {
@@ -294,6 +298,7 @@ describe("Graph", () => {
         current: "step1",
         next: ["step2", "step3"],
         context: undefined,
+        pending: false,
         history: ["step1"]
       },
       {

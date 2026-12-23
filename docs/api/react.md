@@ -68,19 +68,42 @@ Subscribes to graph updates.
 const { snapshot, event } = useGraph(graph);
 ```
 
-Use it inside screens when you need reactive access to context, history or the last event.
+Use it inside screens when you need reactive access to context, history, pending state or the last event.
 
 ```tsx
 function ProfileScreen({ graph }) {
   const { snapshot } = useGraph(graph);
 
+  return <pre>{JSON.stringify(snapshot.context, null, 2)}</pre>;
+}
+```
+
+`event` is `null` until the subscription receives `init`. Read `snapshot.pending` for the waiting state. Do not copy `pending` into a second local flag.
+
+```tsx
+function ReviewScreen({ graph }) {
+  const { snapshot } = useGraph(graph);
+
   return (
-    <pre>
-      {JSON.stringify(snapshot.context, null, 2)}
-    </pre>
+    <div>
+      {snapshot.pending ? <p role="status">Checking…</p> : null}
+
+      <button disabled={snapshot.pending} onClick={() => graph.goTo("success")}>
+        Continue
+      </button>
+
+      <button
+        disabled={!snapshot.pending}
+        onClick={() => graph.cancelPending()}
+      >
+        Cancel
+      </button>
+    </div>
   );
 }
 ```
+
+`goTo()` and `next()` can return a `Promise`. Await the result when you need to distinguish `ok: false` from a thrown error. A cancelled wait resolves with `TRANSITION_CANCELLED`.
 
 ## TypeScript example
 

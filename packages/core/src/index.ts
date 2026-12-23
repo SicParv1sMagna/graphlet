@@ -61,7 +61,8 @@ export type {
   GraphPlugin,
   PluginAPI,
   PluginCleanup,
-  MaybePromise
+  MaybePromise,
+  PendingEvent
 } from "./types.js";
 
 export { definePlugin } from "./definePlugin.js";

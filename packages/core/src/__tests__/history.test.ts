@@ -106,6 +106,7 @@ describe("Graph history", () => {
       current: "step4",
       next: [],
       context: undefined,
+      pending: false,
       history: ["step4"]
     });
 
@@ -127,6 +128,7 @@ describe("Graph history", () => {
       current: "step1",
       next: ["step2", "step3"],
       context: undefined,
+      pending: false,
       history: ["step1"]
     });
 
@@ -149,6 +151,7 @@ describe("Graph history", () => {
         current: "step1",
         next: ["step2", "step3"],
         context: undefined,
+        pending: false,
         history: ["step1"]
       },
       {
@@ -174,6 +177,7 @@ describe("Graph history", () => {
       {
         current: "step2",
         next: ["step4"],
+        pending: false,
         context: undefined,
         history: ["step2"]
       },

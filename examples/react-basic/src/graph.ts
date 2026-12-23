@@ -13,6 +13,33 @@ import { ReviewScreen } from "./screens/ReviewScreen";
 import { SuccessScreen } from "./screens/SuccessScreen";
 import { WelcomeScreen } from "./screens/WelcomeScreen";
 
+export type ReviewCheckMode = "allow" | "deny" | "error";
+
+export const reviewCheck = {
+  mode: "allow" as ReviewCheckMode
+};
+
+function wait(ms: number, signal: AbortSignal) {
+  return new Promise<void>((resolve, reject) => {
+    const onAbort = () => {
+      clearTimeout(timer);
+      reject(signal.reason ?? new DOMException("Aborted", "AbortError"));
+    };
+
+    const timer = setTimeout(() => {
+      signal.removeEventListener("abort", onAbort);
+      resolve();
+    }, ms);
+
+    if (signal.aborted) {
+      onAbort();
+      return;
+    }
+
+    signal.addEventListener("abort", onAbort, { once: true });
+  });
+}
+
 export const graph = createComponentGraph<Payload, Context>()(
   [
     [FlowNode.Welcome, [FlowNode.Profile]],
@@ -26,6 +53,21 @@ export const graph = createComponentGraph<Payload, Context>()(
   {
     initial: FlowNode.Welcome,
     context: initialContext,
+    guards: [
+      [
+        FlowNode.Review,
+        FlowNode.Success,
+        async ({ signal }) => {
+          await wait(900, signal);
+
+          if (reviewCheck.mode === "error") {
+            throw new Error("The review service is unavailable.");
+          }
+
+          return reviewCheck.mode === "allow";
+        }
+      ]
+    ],
     components: {
       [FlowNode.Welcome]: WelcomeScreen,
       [FlowNode.Profile]: ProfileScreen,

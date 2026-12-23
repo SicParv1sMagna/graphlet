@@ -39,6 +39,7 @@ The snapshot describes the current graph state.
 
 ```ts
 {
+  pending: false,
   current: "step1",
   next: ["step2"],
   context: undefined,
@@ -50,12 +51,17 @@ Snapshot includes:
 
 ```ts
 {
+  pending: boolean;
   current: Node;
   next: Node[];
   context: Context;
   history: Node[];
 }
 ```
+
+Availability checks can run guards again. Reading state does not change `pending` and does not run middleware. Do not start a network check from a render path that inspects availability on every update.
+
+`getNext()` and `snapshot.next` list structural neighbours. `next()` checks outgoing edges in order.
 
 ## Event
 
@@ -64,13 +70,16 @@ The event describes why the subscription was triggered.
 Graphlet currently emits these event types:
 
 ```ts
-"init"
-"transition"
-"context"
-"back"
-"history.clear"
-"reset"
+"init";
+"pending";
+"transition";
+"context";
+"back";
+"history.clear";
+"reset";
 ```
+
+An exhaustive `switch` on `GraphEvent` must handle `"pending"`.
 
 ## Init event
 
@@ -84,6 +93,33 @@ Graphlet currently emits these event types:
 ```
 
 This makes subscriptions convenient for UI adapters because they can render the initial state immediately.
+
+A listener that subscribes while a check is waiting receives `init` with the current `snapshot.pending`.
+
+## Pending event
+
+When `goTo()` or `next()` starts waiting on a guard that returned a `Promise`, Graphlet emits `pending` with `true`.
+
+```ts
+{
+  type: "pending",
+  current: "step1",
+  pending: true
+}
+```
+
+The snapshot already has `pending: true`. The current node has not changed.
+
+| Scenario                                                                         | Events after `init`, and `snapshot.pending`                                                     |
+| -------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------- |
+| Synchronous success                                                              | `transition` (`false`)                                                                          |
+| Asynchronous success                                                             | `pending` (`true`) → `transition` (`false`)                                                     |
+| Refusal or throw after the wait started                                          | `pending` (`true`) → `pending` (`false`)                                                        |
+| Manual cancel                                                                    | `pending` (`true`) → `pending` (`false`)                                                        |
+| `setContext()`, `reset()`, successful `back()` or `clearHistory()` during a wait | `pending` (`true`) → the matching `context`, `reset`, `back` or `history.clear` event (`false`) |
+| Another transition during a check                                                | `TRANSITION_PENDING`, no new event                                                              |
+
+Nested notifications deliver snapshots in queue order. If a subscriber throws, the remaining listeners still receive the event, then the first error is rethrown. After commit, the current node, history and `pending: false` are already stored.
 
 ## Transition event
 
@@ -112,6 +148,7 @@ The snapshot already contains the new current node.
 
 ```ts
 {
+  pending: false,
   current: "step2",
   next: [],
   context: undefined,
@@ -119,7 +156,7 @@ The snapshot already contains the new current node.
 }
 ```
 
-Failed transitions do not notify subscribers. This includes a rejected guard, rejected middleware and a rejected `next()`.
+A synchronous refusal does not notify subscribers. This includes a rejected guard, rejected middleware and a rejected `next()`. After an asynchronous check has started, a refusal or throw emits `pending` with `false` and does not emit `transition`.
 
 ## Context event
 
@@ -206,6 +243,7 @@ The snapshot contains the initial node and reset history.
 
 ```ts
 {
+  pending: false,
   current: "step1",
   next: ["step2"],
   context: undefined,
@@ -237,11 +275,7 @@ import { useGraph } from "@graphlet/react";
 function DebugPanel({ graph }) {
   const { snapshot, event } = useGraph(graph);
 
-  return (
-    <pre>
-      {JSON.stringify({ snapshot, event }, null, 2)}
-    </pre>
-  );
+  return <pre>{JSON.stringify({ snapshot, event }, null, 2)}</pre>;
 }
 ```
 

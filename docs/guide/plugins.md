@@ -136,6 +136,7 @@ The listener arguments are `(snapshot, event)`. `snapshot` is the state after th
 ```ts
 type GraphEvent<Node, Payload = unknown, Context = undefined> =
   | { type: "init"; current: Node }
+  | { type: "pending"; current: Node; pending: boolean }
   | { type: "transition"; from: Node; to: Node; payload?: Payload }
   | {
       type: "context";
@@ -150,7 +151,7 @@ type GraphEvent<Node, Payload = unknown, Context = undefined> =
 
 A successful `goTo()` or `next()` emits `transition`. The event object includes `payload`, which is `undefined` when the caller omitted it. `setContext()` emits `context`. A successful `back()` emits `back`. `clearHistory()` emits `history.clear`. `reset()` emits `reset`. `reset()` restores the initial node and history. It does not replace context.
 
-Rejected transitions do not emit an event. That includes an unknown node, a missing edge, a rejected guard, rejected middleware and a rejected `next()`. A failed `back()` does not emit an event either.
+A synchronous refusal does not emit an event. That includes an unknown node, a missing edge, a rejected guard, rejected middleware and a rejected `next()`. After an asynchronous guard has started, a refusal, throw or cancel emits `pending` with `false`. A failed `back()` does not emit an event.
 
 Event shapes are the same ones described in [Subscriptions](/guide/subscriptions).
 
@@ -402,7 +403,7 @@ A throw inside a listener during `init` fails `setup`, so installation rolls bac
 | Receives graph events        | No                    | No                          | Yes             |
 | Supports cleanup             | No                    | No                          | Yes             |
 
-A guard is attached to one edge. `canGo()`, `canGoTo()` and `getAvailableNext()` all consult it. It sees `{ from, to, context }` and does not see the payload.
+A guard is attached to one edge. `canGo()`, `canGoTo()` and `getAvailableNext()` all consult it. It sees `{ from, to, context, signal }` and does not see the payload.
 
 Middleware runs for `goTo()` and `next()` after the edge and guard have allowed the move. It sees `from`, `to`, `context`, `payload` and `source`. It does not run for inspection, `back()`, `reset()`, `clearHistory()` or `setContext()`. It can reject the transition. It is not consulted by `canGo()` or `getAvailableNext()`.
 
@@ -418,7 +419,7 @@ Use a guard when one edge needs a yes or no that inspection methods should agree
 goTo()
   |-- unknown node ---------------- UNKNOWN_NODE        (no event)
   |-- missing edge ---------------- TRANSITION_NOT_ALLOWED (no event)
-  |-- guard does not return true -- GUARD_REJECTED       (no event)
+  |-- guard does not return true -- GUARD_REJECTED       (no transition event)
   v
 middleware
   |-- a function does not return true -- MIDDLEWARE_REJECTED (no event)
@@ -430,7 +431,7 @@ append history
 notify subscribers
 ```
 
-`next()` asks for the currently allowed next nodes first. Guards are applied there. If none remain, the result is `TERMINAL_NODE` or `NO_AVAILABLE_TRANSITIONS`, not `GUARD_REJECTED`. If more than one remains, the result is `AMBIGUOUS_TRANSITION`. Middleware runs only when exactly one target remains. Rejection does not notify subscribers. Success uses the same commit, history and notify steps as `goTo()`.
+`next()` asks for the currently allowed next nodes first. Guards are applied there, in edge order. If none remain, the result is `TERMINAL_NODE` or `NO_AVAILABLE_TRANSITIONS`, not `GUARD_REJECTED`. If more than one remains, the result is `AMBIGUOUS_TRANSITION`. Middleware runs only when exactly one target remains. A synchronous rejection does not notify subscribers. After an asynchronous check has started, refusal emits `pending` with `false`. Success uses the same commit, history and notify steps as `goTo()`.
 
 `back()`, `reset()`, `setContext()` and `clearHistory()` do not run guards or middleware. A failed `back()` returns `EMPTY_HISTORY` and does not notify. Every successful one of these calls notifies subscribers.
 

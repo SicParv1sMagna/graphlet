@@ -32,13 +32,13 @@ const graph = new Graph<Node>(
 Each entry has this shape:
 
 ```ts
-[node, nextNodes]
+[node, nextNodes];
 ```
 
 So this entry:
 
 ```ts
-["welcome", ["profile"]]
+["welcome", ["profile"]];
 ```
 
 means:
@@ -100,12 +100,15 @@ graph.getSnapshot();
 
 ```ts
 {
+  pending: false,
   current: "profile",
   next: ["done"],
   context: undefined,
   history: ["welcome", "profile"]
 }
 ```
+
+Manual snapshot fixtures must include `pending`. See [Graph](/api/graph#migration).
 
 ## With payload and context
 

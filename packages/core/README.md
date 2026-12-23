@@ -32,6 +32,7 @@ graph.goTo("profile");
 
 graph.getSnapshot();
 // {
+//   pending: false,
 //   current: "profile",
 //   next: ["done"],
 //   context: undefined,
@@ -44,7 +45,7 @@ graph.getSnapshot();
 - Headless graph runtime
 - Tuple-based graph entries
 - Typed payload and context
-- Transition guards
+- Transition guards, including asynchronous checks
 - Synchronous transition middleware
 - Plugin API
 - State inspection and `next()`

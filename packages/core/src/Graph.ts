@@ -60,7 +60,14 @@ export class Graph<
   >;
   private readonly pluginManager: PluginManager<Node, Payload, Context>;
 
-  private pending: AbortController | undefined;
+  private pending = false;
+  private activeTransition: AbortController | undefined;
+
+  private readonly notifications: Array<{
+    snapshot: GraphSnapshot<Node, Context>;
+    event: GraphEvent<Node, Payload, Context>;
+    listeners: GraphListener<Node, Payload, Context>[];
+  }> = [];
   private isRunningMiddleware = false;
 
   constructor(
@@ -233,6 +240,7 @@ export class Graph<
 
   getSnapshot(): GraphSnapshot<Node, Context> {
     return {
+      pending: this.pending,
       current: this.currentNode,
       next: this.getNext(),
       context: this.currentContext,
@@ -265,7 +273,7 @@ export class Graph<
     const from = this.currentNode;
     const failure = (reason: TransitionFailureReason) =>
       ({ ok: false, reason, from, to, payload }) as const;
-    if (this.pending) return failure("TRANSITION_PENDING");
+    if (this.activeTransition) return failure("TRANSITION_PENDING");
     return this.evaluateTransition<
       TransitionFailureReason | undefined,
       GoToResult<Node, Payload>
@@ -289,7 +297,7 @@ export class Graph<
     const from = this.currentNode;
     const failure = (reason: NextFailureReason, available: Node[] = []) =>
       ({ ok: false, reason, from, available, payload }) as const;
-    if (this.pending) return failure("TRANSITION_PENDING");
+    if (this.activeTransition) return failure("TRANSITION_PENDING");
     return this.evaluateTransition<Node[], NextResult<Node, Payload>>(
       (signal) => this.inspectNext(from, signal),
       failure("TRANSITION_CANCELLED"),
@@ -309,15 +317,35 @@ export class Graph<
   }
 
   isPending(): boolean {
-    return this.pending !== undefined;
+    return this.pending;
   }
 
   cancelPending(): boolean {
     this.assertWritable();
-    const controller = this.pending;
+    if (!this.pending) return false;
+    return this.abortTransition(true);
+  }
+
+  private setPending(pending: boolean, notify = true): void {
+    if (this.pending === pending) return;
+
+    this.pending = pending;
+    if (notify) {
+      this.notify({ type: "pending", current: this.currentNode, pending });
+    }
+  }
+
+  // State-changing methods publish their own event with pending=false.
+  private abortTransition(notify = false): boolean {
+    const controller = this.activeTransition;
     if (!controller) return false;
-    this.pending = undefined;
-    controller.abort();
+
+    this.activeTransition = undefined;
+    try {
+      this.setPending(false, notify);
+    } finally {
+      controller.abort();
+    }
     return true;
   }
 
@@ -326,27 +354,53 @@ export class Graph<
     cancelled: R,
     commit: (result: T) => R
   ): MaybePromise<R> {
-    if (this.guards.size === 0) {
-      return mapMaybe(check(), commit);
-    }
+    if (this.guards.size === 0) return mapMaybe(check(), commit);
+
+    // Block nested transitions immediately. Only async guards set pending.
     const controller = new AbortController();
-    const { signal } = controller;
-    this.pending = controller;
+    this.activeTransition = controller;
+
     const release = () => {
-      if (this.pending === controller) this.pending = undefined;
+      if (this.activeTransition !== controller) return;
+      this.activeTransition = undefined;
+      this.setPending(false);
     };
-    const finish = (result: T) => {
-      release();
-      return signal.aborted ? cancelled : commit(result);
+
+    const finish = (result: T): R => {
+      if (this.activeTransition !== controller) return cancelled;
+      try {
+        return commit(result);
+      } finally {
+        // Success releases the controller in commitTransition before notification.
+        // On refusal or exception we still own it and must notify subscribers.
+        release();
+      }
     };
+
+    let value: MaybePromise<T>;
     try {
-      const value = check(signal);
-      if (!isPromiseLike(value)) return finish(value);
-      return settleGuard(value, signal, cancelled, finish).finally(release);
+      value = check(controller.signal);
     } catch (error) {
       release();
       throw error;
     }
+    if (!isPromiseLike(value)) return finish(value);
+
+    const task = settleGuard(
+      value,
+      controller.signal,
+      cancelled,
+      finish
+    ).finally(release);
+    if (this.activeTransition === controller) {
+      try {
+        this.setPending(true);
+      } catch (error) {
+        if (this.activeTransition === controller) this.abortTransition(true);
+        throw error;
+      }
+    }
+    return task;
   }
 
   setContext(context: Context): GraphSnapshot<Node, Context>;
@@ -363,7 +417,7 @@ export class Graph<
         ? (nextContextOrUpdater as ContextUpdater<Context>)(this.currentContext)
         : nextContextOrUpdater;
 
-    this.cancelPending();
+    this.abortTransition();
     this.notify({
       type: "context",
       current: this.currentNode,
@@ -405,7 +459,7 @@ export class Graph<
 
     this.currentNode = previous;
 
-    this.cancelPending();
+    this.abortTransition();
     this.notify({
       type: "back",
       from,
@@ -426,7 +480,7 @@ export class Graph<
     this.history.length = 0;
     this.history.push(this.currentNode);
 
-    this.cancelPending();
+    this.abortTransition();
     this.notify({
       type: "history.clear",
       current: this.currentNode
@@ -444,7 +498,7 @@ export class Graph<
     this.history.length = 0;
     this.history.push(this.initial);
 
-    this.cancelPending();
+    this.abortTransition();
     this.notify({
       type: "reset",
       from,
@@ -541,6 +595,8 @@ export class Graph<
 
     this.currentNode = to;
     this.history.push(to);
+    this.activeTransition = undefined;
+    this.setPending(false, false);
 
     this.notify({
       type: "transition",
@@ -577,11 +633,30 @@ export class Graph<
   }
 
   private notify(event: GraphEvent<Node, Payload, Context>): void {
-    const snapshot = this.getSnapshot();
-
-    for (const listener of this.listeners) {
-      listener(snapshot, event);
+    // A listener can cancel or start a transition during notification.
+    // Deliver snapshots in order so a stale pending state cannot win.
+    this.notifications.push({
+      snapshot: this.getSnapshot(),
+      event,
+      listeners: [...this.listeners]
+    });
+    if (this.notifications.length > 1) return;
+    const errors: unknown[] = [];
+    try {
+      for (const item of this.notifications) {
+        for (const listener of item.listeners) {
+          if (!this.listeners.has(listener)) continue;
+          try {
+            listener(item.snapshot, item.event);
+          } catch (error) {
+            errors.push(error);
+          }
+        }
+      }
+    } finally {
+      this.notifications.length = 0;
     }
+    if (errors.length) throw errors[0];
   }
 
   private registerGuard(

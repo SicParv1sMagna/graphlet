@@ -5,6 +5,7 @@ Typed headless graph runtime for TypeScript, React and Svelte flows.
 ## Features
 
 - Typed graph runtime with guards, middleware, context and history
+- Synchronous and asynchronous guards on the same `guards` option
 - Plugin API for logging, analytics, monitoring and custom integrations
 - React and Svelte adapters
 
@@ -32,6 +33,7 @@ graph.goTo("profile");
 
 graph.getSnapshot();
 // {
+//   pending: false,
 //   current: "profile",
 //   next: ["done"],
 //   context: undefined,
