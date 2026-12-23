@@ -1,6 +1,6 @@
 {
   "name": "@graphlet/svelte",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "description": "Svelte adapter for Graphlet component graphs.",
   "type": "module",
   "main": "./dist/index.js",
@@ -44,7 +44,7 @@
     "svelte": "^5.0.0"
   },
   "dependencies": {
-    "@graphlet/core": "^0.1.5"
+    "@graphlet/core": "^0.2.0"
   },
   "devDependencies": {
     "@sveltejs/package": "^2.5.0",

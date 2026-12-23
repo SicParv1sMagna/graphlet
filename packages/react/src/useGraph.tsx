@@ -9,7 +9,7 @@ import type {
   UseGraphResult
 } from "./types.js";
 
-type StoreSnapshot<TGraph extends Graph<any, any, any>> = {
+type StoreSnapshot<TGraph extends Graph<any, any, any, any>> = {
   snapshot: GraphSnapshot<InferGraphNode<TGraph>, InferGraphContext<TGraph>>;
   event: GraphEvent<
     InferGraphNode<TGraph>,
@@ -18,7 +18,7 @@ type StoreSnapshot<TGraph extends Graph<any, any, any>> = {
   > | null;
 };
 
-function createReactGraphStore<TGraph extends Graph<any, any, any>>(
+function createReactGraphStore<TGraph extends Graph<any, any, any, any>>(
   graph: TGraph
 ) {
   let current: StoreSnapshot<TGraph> = {
@@ -44,7 +44,7 @@ function createReactGraphStore<TGraph extends Graph<any, any, any>>(
   };
 }
 
-export function useGraph<TGraph extends Graph<any, any, any>>(
+export function useGraph<TGraph extends Graph<any, any, any, any>>(
   graph: TGraph
 ): UseGraphResult<TGraph> {
   const store = useMemo(() => createReactGraphStore(graph), [graph]);

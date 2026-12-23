@@ -14,6 +14,8 @@ import type {
   GraphEntries,
   GraphEvent,
   GraphGuard,
+  GuardEntries,
+  MaybePromise,
   GraphListener,
   GraphMiddleware,
   GraphOptions,
@@ -28,7 +30,19 @@ import type {
 
 import { PluginManager } from "./PluginManager.js";
 
-export class Graph<Node, Payload = unknown, Context = undefined> {
+import {
+  isPromiseLike,
+  mapMaybe,
+  settleGuard
+} from "./internal/maybePromise.js";
+import type { EdgeCheck, Guarded, SyncGuards } from "./internal/guardTypes.js";
+
+export class Graph<
+  Node,
+  Payload = unknown,
+  Context = undefined,
+  const Guards extends GuardEntries<Node, Context> = SyncGuards<Node, Context>
+> {
   private readonly adjacency = new Map<Node, Node[]>();
   private readonly initial: Node;
 
@@ -46,11 +60,19 @@ export class Graph<Node, Payload = unknown, Context = undefined> {
   >;
   private readonly pluginManager: PluginManager<Node, Payload, Context>;
 
+  private pending = false;
+  private activeTransition: AbortController | undefined;
+
+  private readonly notifications: Array<{
+    snapshot: GraphSnapshot<Node, Context>;
+    event: GraphEvent<Node, Payload, Context>;
+    listeners: GraphListener<Node, Payload, Context>[];
+  }> = [];
   private isRunningMiddleware = false;
 
   constructor(
     entries: GraphEntries<Node>,
-    options: GraphOptions<Node, Context, Payload> = {}
+    options: GraphOptions<Node, Context, Payload, Guards> = {}
   ) {
     for (const [node, next] of entries) {
       this.adjacency.set(node, [...next]);
@@ -108,10 +130,34 @@ export class Graph<Node, Payload = unknown, Context = undefined> {
     return [...(this.adjacency.get(node) ?? [])];
   }
 
-  getAvailableNext(node: Node = this.currentNode): Node[] {
-    return this.getNext(node).filter(
-      (to) => this.hasNode(to) && this.passesGuard(node, to)
-    );
+  getAvailableNext<const F extends Node = Node>(
+    node?: F
+  ): Guarded<Guards, F, Node, Node[]>;
+  getAvailableNext(node: Node = this.currentNode): MaybePromise<Node[]> {
+    return this.inspectNext(node);
+  }
+
+  private inspectNext(node: Node, signal?: AbortSignal): MaybePromise<Node[]> {
+    const targets = this.getNext(node);
+    const context = this.currentContext;
+    const available: Node[] = [];
+    let index = 0;
+    // Keep insertion order, never re-run a guard, and stop scheduling on cancellation.
+    const run = (): MaybePromise<Node[]> => {
+      while (index < targets.length && !signal?.aborted) {
+        const to = targets[index++]!;
+        if (!this.hasNode(to)) continue;
+        const allowed = this.passesGuard(node, to, context, signal);
+        if (isPromiseLike(allowed))
+          return allowed.then((ok) => {
+            if (ok) available.push(to);
+            return run();
+          });
+        if (allowed) available.push(to);
+      }
+      return available;
+    };
+    return run();
   }
 
   getEdges(): Array<[Node, Node]> {
@@ -148,16 +194,32 @@ export class Graph<Node, Payload = unknown, Context = undefined> {
     return (this.adjacency.get(node)?.length ?? 0) === 0;
   }
 
-  isBlocked(node: Node = this.currentNode): boolean {
-    return !this.isTerminal(node) && !this.hasAvailableNext(node);
+  isBlocked<const F extends Node = Node>(
+    node?: F
+  ): Guarded<Guards, F, Node, boolean>;
+  isBlocked(node: Node = this.currentNode): MaybePromise<boolean> {
+    return (
+      !this.isTerminal(node) &&
+      mapMaybe(this.inspectNext(node), (available) => !available.length)
+    );
   }
 
-  canNext(): boolean {
-    return this.getAvailableNext().length === 1;
+  canNext(): Guarded<Guards, Node, Node, boolean>;
+  canNext(): MaybePromise<boolean> {
+    return mapMaybe(
+      this.inspectNext(this.currentNode),
+      (available) => available.length === 1
+    );
   }
 
-  hasAvailableNext(node: Node = this.currentNode): boolean {
-    return this.getAvailableNext(node).length > 0;
+  hasAvailableNext<const F extends Node = Node>(
+    node?: F
+  ): Guarded<Guards, F, Node, boolean>;
+  hasAvailableNext(node: Node = this.currentNode): MaybePromise<boolean> {
+    return mapMaybe(
+      this.inspectNext(node),
+      (available) => available.length > 0
+    );
   }
 
   getContext(): Context {
@@ -178,6 +240,7 @@ export class Graph<Node, Payload = unknown, Context = undefined> {
 
   getSnapshot(): GraphSnapshot<Node, Context> {
     return {
+      pending: this.pending,
       current: this.currentNode,
       next: this.getNext(),
       context: this.currentContext,
@@ -185,79 +248,159 @@ export class Graph<Node, Payload = unknown, Context = undefined> {
     };
   }
 
-  canGo(from: Node, to: Node): boolean {
-    return this.getTransitionFailure(from, to) === undefined;
+  canGo<const F extends Node, const T extends Node>(
+    from: F,
+    to: T
+  ): EdgeCheck<Guards, F, T>;
+  canGo(from: Node, to: Node): MaybePromise<boolean> {
+    return mapMaybe(
+      this.getTransitionFailure(from, to),
+      (reason) => reason === undefined
+    );
   }
 
-  canGoTo(to: Node): boolean {
+  canGoTo<const T extends Node>(to: T): Guarded<Guards, Node, T, boolean>;
+  canGoTo(to: Node): MaybePromise<boolean> {
     return this.canGo(this.currentNode, to);
   }
 
-  goTo(to: Node, payload?: Payload): GoToResult<Node, Payload> {
+  goTo<const T extends Node>(
+    to: T,
+    payload?: Payload
+  ): Guarded<Guards, Node, T, GoToResult<Node, Payload>>;
+  goTo(to: Node, payload?: Payload): MaybePromise<GoToResult<Node, Payload>> {
     this.assertWritable();
-
     const from = this.currentNode;
-    const reason = this.getTransitionFailure(from, to);
-
-    if (reason !== undefined) {
-      return {
-        ok: false,
-        reason,
-        from,
-        to,
-        payload
-      };
-    }
-
-    if (!this.runMiddleware(to, payload, "goTo")) {
-      return {
-        ok: false,
-        reason: "MIDDLEWARE_REJECTED",
-        from,
-        to,
-        payload
-      };
-    }
-
-    return this.commitTransition(to, payload);
+    const failure = (reason: TransitionFailureReason) =>
+      ({ ok: false, reason, from, to, payload }) as const;
+    if (this.activeTransition) return failure("TRANSITION_PENDING");
+    return this.evaluateTransition<
+      TransitionFailureReason | undefined,
+      GoToResult<Node, Payload>
+    >(
+      (signal) => this.getTransitionFailure(from, to, signal),
+      failure("TRANSITION_CANCELLED"),
+      (reason) => {
+        if (reason !== undefined) return failure(reason);
+        if (!this.runMiddleware(to, payload, "goTo"))
+          return failure("MIDDLEWARE_REJECTED");
+        return this.commitTransition(to, payload);
+      }
+    );
   }
 
-  next(payload?: Payload): NextResult<Node, Payload> {
+  next(
+    payload?: Payload
+  ): Guarded<Guards, Node, Node, NextResult<Node, Payload>>;
+  next(payload?: Payload): MaybePromise<NextResult<Node, Payload>> {
     this.assertWritable();
+    const from = this.currentNode;
+    const failure = (reason: NextFailureReason, available: Node[] = []) =>
+      ({ ok: false, reason, from, available, payload }) as const;
+    if (this.activeTransition) return failure("TRANSITION_PENDING");
+    return this.evaluateTransition<Node[], NextResult<Node, Payload>>(
+      (signal) => this.inspectNext(from, signal),
+      failure("TRANSITION_CANCELLED"),
+      (available) => {
+        if (!available.length)
+          return failure(
+            this.isTerminal(from) ? "TERMINAL_NODE" : "NO_AVAILABLE_TRANSITIONS"
+          );
+        if (available.length > 1)
+          return failure("AMBIGUOUS_TRANSITION", available);
+        const to = available[0]!;
+        if (!this.runMiddleware(to, payload, "next"))
+          return failure("MIDDLEWARE_REJECTED", available);
+        return this.commitTransition(to, payload);
+      }
+    );
+  }
 
-    const available = this.getAvailableNext();
+  isPending(): boolean {
+    return this.pending;
+  }
 
-    let reason: NextFailureReason | undefined;
+  cancelPending(): boolean {
+    this.assertWritable();
+    if (!this.pending) return false;
+    return this.abortTransition(true);
+  }
 
-    if (available.length === 0) {
-      reason = this.isTerminal() ? "TERMINAL_NODE" : "NO_AVAILABLE_TRANSITIONS";
-    } else if (available.length > 1) {
-      reason = "AMBIGUOUS_TRANSITION";
+  private setPending(pending: boolean, notify = true): void {
+    if (this.pending === pending) return;
+
+    this.pending = pending;
+    if (notify) {
+      this.notify({ type: "pending", current: this.currentNode, pending });
     }
+  }
 
-    if (reason !== undefined) {
-      return {
-        ok: false,
-        reason,
-        from: this.currentNode,
-        available,
-        payload
-      };
+  // State-changing methods publish their own event with pending=false.
+  private abortTransition(notify = false): boolean {
+    const controller = this.activeTransition;
+    if (!controller) return false;
+
+    this.activeTransition = undefined;
+    try {
+      this.setPending(false, notify);
+    } finally {
+      controller.abort();
     }
+    return true;
+  }
 
-    const to = available[0]!;
+  private evaluateTransition<T, R>(
+    check: (signal?: AbortSignal) => MaybePromise<T>,
+    cancelled: R,
+    commit: (result: T) => R
+  ): MaybePromise<R> {
+    if (this.guards.size === 0) return mapMaybe(check(), commit);
 
-    if (!this.runMiddleware(to, payload, "next")) {
-      return {
-        ok: false,
-        reason: "MIDDLEWARE_REJECTED",
-        from: this.currentNode,
-        available,
-        payload
-      };
+    // Block nested transitions immediately. Only async guards set pending.
+    const controller = new AbortController();
+    this.activeTransition = controller;
+
+    const release = () => {
+      if (this.activeTransition !== controller) return;
+      this.activeTransition = undefined;
+      this.setPending(false);
+    };
+
+    const finish = (result: T): R => {
+      if (this.activeTransition !== controller) return cancelled;
+      try {
+        return commit(result);
+      } finally {
+        // Success releases the controller in commitTransition before notification.
+        // On refusal or exception we still own it and must notify subscribers.
+        release();
+      }
+    };
+
+    let value: MaybePromise<T>;
+    try {
+      value = check(controller.signal);
+    } catch (error) {
+      release();
+      throw error;
     }
+    if (!isPromiseLike(value)) return finish(value);
 
-    return this.commitTransition(to, payload);
+    const task = settleGuard(
+      value,
+      controller.signal,
+      cancelled,
+      finish
+    ).finally(release);
+    if (this.activeTransition === controller) {
+      try {
+        this.setPending(true);
+      } catch (error) {
+        if (this.activeTransition === controller) this.abortTransition(true);
+        throw error;
+      }
+    }
+    return task;
   }
 
   setContext(context: Context): GraphSnapshot<Node, Context>;
@@ -274,6 +417,7 @@ export class Graph<Node, Payload = unknown, Context = undefined> {
         ? (nextContextOrUpdater as ContextUpdater<Context>)(this.currentContext)
         : nextContextOrUpdater;
 
+    this.abortTransition();
     this.notify({
       type: "context",
       current: this.currentNode,
@@ -315,6 +459,7 @@ export class Graph<Node, Payload = unknown, Context = undefined> {
 
     this.currentNode = previous;
 
+    this.abortTransition();
     this.notify({
       type: "back",
       from,
@@ -335,6 +480,7 @@ export class Graph<Node, Payload = unknown, Context = undefined> {
     this.history.length = 0;
     this.history.push(this.currentNode);
 
+    this.abortTransition();
     this.notify({
       type: "history.clear",
       current: this.currentNode
@@ -352,6 +498,7 @@ export class Graph<Node, Payload = unknown, Context = undefined> {
     this.history.length = 0;
     this.history.push(this.initial);
 
+    this.abortTransition();
     this.notify({
       type: "reset",
       from,
@@ -448,6 +595,8 @@ export class Graph<Node, Payload = unknown, Context = undefined> {
 
     this.currentNode = to;
     this.history.push(to);
+    this.activeTransition = undefined;
+    this.setPending(false, false);
 
     this.notify({
       type: "transition",
@@ -484,11 +633,30 @@ export class Graph<Node, Payload = unknown, Context = undefined> {
   }
 
   private notify(event: GraphEvent<Node, Payload, Context>): void {
-    const snapshot = this.getSnapshot();
-
-    for (const listener of this.listeners) {
-      listener(snapshot, event);
+    // A listener can cancel or start a transition during notification.
+    // Deliver snapshots in order so a stale pending state cannot win.
+    this.notifications.push({
+      snapshot: this.getSnapshot(),
+      event,
+      listeners: [...this.listeners]
+    });
+    if (this.notifications.length > 1) return;
+    const errors: unknown[] = [];
+    try {
+      for (const item of this.notifications) {
+        for (const listener of item.listeners) {
+          if (!this.listeners.has(listener)) continue;
+          try {
+            listener(item.snapshot, item.event);
+          } catch (error) {
+            errors.push(error);
+          }
+        }
+      }
+    } finally {
+      this.notifications.length = 0;
     }
+    if (errors.length) throw errors[0];
   }
 
   private registerGuard(
@@ -517,30 +685,35 @@ export class Graph<Node, Payload = unknown, Context = undefined> {
     targets.set(to, guard);
   }
 
-  private passesGuard(from: Node, to: Node): boolean {
+  private passesGuard(
+    from: Node,
+    to: Node,
+    context: Context,
+    signal?: AbortSignal
+  ): MaybePromise<boolean> {
     const guard = this.guards.get(from)?.get(to);
-
     if (!guard) return true;
-
-    return (
+    return mapMaybe(
       guard({
         from,
         to,
-        context: this.currentContext
-      }) === true
+        context,
+        signal: signal ?? new AbortController().signal
+      }),
+      (allowed) => allowed === true
     );
   }
 
   private getTransitionFailure(
     from: Node,
-    to: Node
-  ): TransitionFailureReason | undefined {
+    to: Node,
+    signal?: AbortSignal
+  ): MaybePromise<TransitionFailureReason | undefined> {
     if (!this.hasNode(to)) return "UNKNOWN_NODE";
-
     if (!this.hasEdge(from, to)) return "TRANSITION_NOT_ALLOWED";
-
-    if (!this.passesGuard(from, to)) return "GUARD_REJECTED";
-
-    return undefined;
+    return mapMaybe(
+      this.passesGuard(from, to, this.currentContext, signal),
+      (allowed) => (allowed ? undefined : "GUARD_REJECTED")
+    );
   }
 }

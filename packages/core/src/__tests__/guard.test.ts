@@ -217,6 +217,7 @@ describe("Graph guards", () => {
     graph.goTo("login");
 
     expect(guard).toHaveBeenCalledWith({
+      signal: expect.any(AbortSignal),
       from: "welcome",
       to: "login",
       context: {

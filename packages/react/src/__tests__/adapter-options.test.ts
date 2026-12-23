@@ -1,4 +1,6 @@
-import { describe, expect, it, vi } from "vitest";
+import { describe, expect, expectTypeOf, it, vi } from "vitest";
+
+import type { GoToResult, MaybePromise } from "@graphlet/core";
 
 import { createComponentGraph } from "../createComponentGraph.js";
 
@@ -287,5 +289,79 @@ describe("React adapter options", () => {
     expect(graph.components.profile).toBe(Profile);
 
     expect(listener).toHaveBeenCalledTimes(3);
+  });
+
+  it("preserves mixed guard return types", async () => {
+    const graph = createComponentGraph<Payload, Context>()(entries, {
+      initial: "welcome",
+      components,
+
+      context: {
+        authorized: true
+      },
+
+      guards: [
+        ["welcome", "profile", ({ context }) => context.authorized],
+        [
+          "profile",
+          "done",
+          async ({ context, signal }) => context.authorized && !signal.aborted
+        ]
+      ]
+    });
+
+    type Node = (typeof entries)[number][0];
+
+    expectTypeOf(graph.canGo("welcome", "profile")).toEqualTypeOf<boolean>();
+
+    expectTypeOf(graph.canGo("profile", "done")).toEqualTypeOf<
+      Promise<boolean>
+    >();
+
+    const first = graph.goTo("profile");
+
+    expectTypeOf(first).toEqualTypeOf<GoToResult<Node, Payload>>();
+
+    expect(first.ok).toBe(true);
+
+    const result = graph.goTo("done");
+
+    expectTypeOf(result).toEqualTypeOf<
+      MaybePromise<GoToResult<Node, Payload>>
+    >();
+
+    expect(result).toBeInstanceOf(Promise);
+
+    expect((await result).ok).toBe(true);
+  });
+
+  it("cancels a pending guard when context changes", async () => {
+    const graph = createComponentGraph<Payload, Context>()(entries, {
+      initial: "welcome",
+      components,
+
+      context: {
+        authorized: true
+      },
+
+      guards: [["welcome", "profile", async () => true]]
+    });
+
+    const transition = graph.next();
+
+    expect(graph.isPending()).toBe(true);
+
+    graph.setContext({
+      authorized: false
+    });
+
+    expect(await transition).toMatchObject({
+      ok: false,
+      reason: "TRANSITION_CANCELLED"
+    });
+
+    expect(graph.isPending()).toBe(false);
+
+    expect(graph.getHistory()).toEqual(["welcome"]);
   });
 });

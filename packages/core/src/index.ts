@@ -1,4 +1,24 @@
-export { Graph } from "./Graph.js";
+export type { Graph as GraphInstance } from "./Graph.js";
+
+import { Graph as GraphClass } from "./Graph.js";
+
+import type { GraphEntries, GraphOptions, GuardEntries } from "./types.js";
+
+import type { SyncGuards } from "./internal/guardTypes.js";
+
+export type Graph<
+  N,
+  P = unknown,
+  C = undefined,
+  G extends GuardEntries<N, C> = SyncGuards<N, C>
+> = GraphClass<N, P, C, G>;
+
+export const Graph: typeof GraphClass & {
+  new <N, P = unknown, C = undefined>(
+    entries: GraphEntries<N>,
+    options: GraphOptions<N, C, P>
+  ): GraphClass<N, P, C, GuardEntries<N, C>>;
+} = GraphClass;
 
 export {
   DuplicateGuardError,
@@ -40,7 +60,9 @@ export type {
   MiddlewareSource,
   GraphPlugin,
   PluginAPI,
-  PluginCleanup
+  PluginCleanup,
+  MaybePromise,
+  PendingEvent
 } from "./types.js";
 
 export { definePlugin } from "./definePlugin.js";

@@ -17,7 +17,7 @@ const entries = [
 Every entry has this shape:
 
 ```ts
-[node, nextNodes]
+[node, nextNodes];
 ```
 
 ## Node
@@ -45,7 +45,7 @@ enum FlowNode {
 An edge is a connection from one node to another.
 
 ```ts
-["idle", ["active", "cancelled"]]
+["idle", ["active", "cancelled"]];
 ```
 
 This means:
@@ -110,10 +110,10 @@ Graphlet does not interpret context.
 A guard is a function attached to an edge.
 
 ```ts
-["login", "profile", ({ context }) => context.authorized]
+["login", "profile", ({ context }) => context.authorized];
 ```
 
-The edge still exists. The guard decides whether `goTo()` can use it with the current context.
+The same tuple can return `boolean` or `Promise<boolean>`. The edge still exists. The guard decides whether `goTo()` can use it with the current context.
 
 ```ts
 graph.canGoTo("profile");
@@ -127,7 +127,7 @@ See [Guards](/guide/guards).
 Middleware is a list of functions that run on every `goTo()` and `next()` after the edge and guard have allowed the transition.
 
 ```ts
-({ from, to, context, payload, source }) => true
+({ from, to, context, payload, source }) => true;
 ```
 
 The transition commits only when every function returns `true`. Middleware does not affect `canGo()` or `getAvailableNext()`.

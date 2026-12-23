@@ -74,7 +74,7 @@ Subscribes to graph updates. Call it during component initialization.
 <pre>{JSON.stringify(graphState.snapshot, null, 2)}</pre>
 ```
 
-Use it inside screens when you need reactive access to context, history or the last event.
+Use it inside screens when you need reactive access to context, history, pending state or the last event.
 
 ```svelte
 <script lang="ts">
@@ -91,6 +91,40 @@ Use it inside screens when you need reactive access to context, history or the l
 `useGraph(graph)` tracks a stable graph reference, such as a graph created in a module.
 
 `useGraph(() => graph)` tracks a graph prop. Read `graphState.snapshot` and `graphState.event` in the template or in `$derived`. Destructuring the result once does not stay reactive.
+
+`event` is `null` until the subscription receives `init`. Read pending state from the returned object:
+
+```svelte
+<script lang="ts">
+  import { useGraph } from "@graphlet/svelte";
+
+  let { graph } = $props();
+
+  const state = useGraph(graph);
+</script>
+
+{#if state.snapshot.pending}
+  <p role="status">Checking…</p>
+{/if}
+
+<button
+  type="button"
+  disabled={state.snapshot.pending}
+  onclick={() => graph.goTo("done")}
+>
+  Continue
+</button>
+
+<button
+  type="button"
+  disabled={!state.snapshot.pending}
+  onclick={() => graph.cancelPending()}
+>
+  Cancel
+</button>
+```
+
+Keep `state.snapshot.pending` as the source of truth. `goTo()` and `next()` can return a `Promise`. Await the result when you need to distinguish `ok: false` from a thrown error.
 
 ## TypeScript example
 

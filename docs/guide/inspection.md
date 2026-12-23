@@ -4,6 +4,8 @@ Graphlet can answer questions about the current runtime state without moving.
 
 These checks are useful for UI: hide a back button, disable a next button, or show a finished or blocked screen.
 
+Availability checks can run guards again. They do not change `pending` and they do not run middleware. Do not start a network check from a render path that calls `canGo()`, `canNext()` or `getAvailableNext()` on every update.
+
 ## Check the current node
 
 ```ts
@@ -116,7 +118,9 @@ graph.hasAvailableNext();
 // true
 ```
 
-`canNext()` is `true` only when exactly one next node is currently allowed. That is the case when `next()` can move.
+`getNext()` returns structural neighbours. Guards do not filter that list.
+
+`canNext()` is `true` only when exactly one next node is currently allowed. That is the case when `next()` can move. `next()` checks outgoing edges in order.
 
 ```ts
 graph.canNext();
@@ -206,7 +210,7 @@ graph.next({
 });
 ```
 
-A successful `next()` updates history and emits a `transition` event, the same way `goTo()` does.
+A successful `next()` updates history and emits a `transition` event, the same way `goTo()` does. When a guard returns a `Promise`, `next()` first emits `pending` with `true`. After commit, `snapshot.pending` is `false`.
 
 ## Failed next
 
@@ -251,17 +255,21 @@ blocked.next();
 // }
 ```
 
-Failed `next()` calls do not change history and do not notify subscribers.
+Failed `next()` calls do not change history. A synchronous refusal does not notify subscribers. After an asynchronous check has started, subscribers receive `pending` with `true`, then `pending` with `false`.
+
+When a guard can return a `Promise`, `await` the inspection or `next()` result.
 
 ## Failure reasons
 
-`next()` can fail for four reasons:
+`next()` can fail for these reasons:
 
 ```ts
-"TERMINAL_NODE"
-"NO_AVAILABLE_TRANSITIONS"
-"AMBIGUOUS_TRANSITION"
-"MIDDLEWARE_REJECTED"
+"TERMINAL_NODE";
+"NO_AVAILABLE_TRANSITIONS";
+"AMBIGUOUS_TRANSITION";
+"TRANSITION_PENDING";
+"TRANSITION_CANCELLED";
+"MIDDLEWARE_REJECTED";
 ```
 
 `TERMINAL_NODE` means the current node has no outgoing edges.
@@ -270,7 +278,13 @@ Failed `next()` calls do not change history and do not notify subscribers.
 
 `AMBIGUOUS_TRANSITION` means more than one next node is currently allowed.
 
+`TRANSITION_PENDING` means another `goTo()` or `next()` is already waiting on a guard.
+
+`TRANSITION_CANCELLED` means the wait was cancelled.
+
 `MIDDLEWARE_REJECTED` means one next node was allowed, but [middleware](/guide/middleware) blocked the move. Inspection does not run middleware.
+
+A thrown guard error is not one of these reasons. `next()` throws, and `pending` returns to `false`.
 
 ## React and Svelte
 
