@@ -2,8 +2,10 @@ import type {
   Graph,
   GraphEvent,
   GraphOptions,
+  GuardEntries,
   GraphSnapshot
 } from "@graphlet/core";
+
 import type { Component } from "svelte";
 
 export type SvelteGraphNode = string | number | symbol;
@@ -12,31 +14,33 @@ export type SvelteGraphEntries<Node extends SvelteGraphNode> = ReadonlyArray<
   readonly [Node, readonly Node[]]
 >;
 
-export type AnySvelteGraph = Graph<any, any, any> & {
+export type AnySvelteGraph = Graph<any, any, any, any> & {
   components: Record<PropertyKey, Component<any>>;
 };
 
 export type InferGraphNode<TGraph> =
-  TGraph extends Graph<infer Node, any, any> ? Node : never;
+  TGraph extends Graph<infer Node, any, any, any> ? Node : never;
 
 export type InferGraphPayload<TGraph> =
-  TGraph extends Graph<any, infer Payload, any> ? Payload : never;
+  TGraph extends Graph<any, infer Payload, any, any> ? Payload : never;
 
 export type InferGraphContext<TGraph> =
-  TGraph extends Graph<any, any, infer Context> ? Context : never;
+  TGraph extends Graph<any, any, infer Context, any> ? Context : never;
 
 export type SvelteGraphOptions<
   Node extends SvelteGraphNode,
   Context,
   Components extends Record<Node, Component<any>>,
-  Payload = unknown
-> = GraphOptions<Node, Context, Payload> & {
+  Payload = unknown,
+  G extends GuardEntries<Node, Context> = GuardEntries<Node, Context>
+> = GraphOptions<Node, Context, Payload, G> & {
   initial: Node;
   components: Components;
 };
 
-export type UseGraphResult<TGraph extends Graph<any, any, any>> = {
+export type UseGraphResult<TGraph extends Graph<any, any, any, any>> = {
   snapshot: GraphSnapshot<InferGraphNode<TGraph>, InferGraphContext<TGraph>>;
+
   event: GraphEvent<
     InferGraphNode<TGraph>,
     InferGraphPayload<TGraph>,

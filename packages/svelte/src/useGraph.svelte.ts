@@ -2,9 +2,9 @@ import type { Graph } from "@graphlet/core";
 
 import type { UseGraphResult } from "./types.js";
 
-type GraphSource<TGraph extends Graph<any, any, any>> = TGraph | (() => TGraph);
+type GraphSource<TGraph extends Graph<any, any, any, any>> = TGraph | (() => TGraph);
 
-function readGraph<TGraph extends Graph<any, any, any>>(
+function readGraph<TGraph extends Graph<any, any, any, any>>(
   source: GraphSource<TGraph>
 ): TGraph {
   if (typeof source === "function") {
@@ -14,7 +14,7 @@ function readGraph<TGraph extends Graph<any, any, any>>(
   return source;
 }
 
-export function useGraph<TGraph extends Graph<any, any, any>>(
+export function useGraph<TGraph extends Graph<any, any, any, any>>(
   source: GraphSource<TGraph>
 ): UseGraphResult<TGraph> {
   const state = $state<UseGraphResult<TGraph>>({
