@@ -4,7 +4,10 @@ export type GraphEntries<Node> = ReadonlyArray<
   readonly [Node, readonly Node[]]
 >;
 
+export type MaybePromise<T> = T | Promise<T>;
+
 export type GuardParams<Node, Context = undefined> = {
+  readonly signal: AbortSignal;
   readonly from: Node;
   readonly to: Node;
   readonly context: Context;
@@ -12,7 +15,7 @@ export type GuardParams<Node, Context = undefined> = {
 
 export type GraphGuard<Node, Context = undefined> = (
   params: GuardParams<Node, Context>
-) => boolean;
+) => MaybePromise<boolean>;
 
 export type GuardEntry<Node, Context = undefined> = readonly [
   from: Node,
@@ -22,6 +25,27 @@ export type GuardEntry<Node, Context = undefined> = readonly [
 
 export type GuardEntries<Node, Context = undefined> = ReadonlyArray<
   GuardEntry<Node, Context>
+>;
+
+export type AsyncGuardParams<Node, Context = undefined> = GuardParams<
+  Node,
+  Context
+> & {
+  readonly signal: AbortSignal;
+};
+
+export type GraphAsyncGuard<Node, Context = undefined> = (
+  params: AsyncGuardParams<Node, Context>
+) => Promise<boolean>;
+
+export type AsyncGuardEntry<Node, Context = undefined> = readonly [
+  from: Node,
+  to: Node,
+  guard: GraphAsyncGuard<Node, Context>
+];
+
+export type AsyncGuardEntries<Node, Context = undefined> = ReadonlyArray<
+  AsyncGuardEntry<Node, Context>
 >;
 
 export type MiddlewareSource = "goTo" | "next";
@@ -60,10 +84,12 @@ export type GraphPlugin<Node, Payload = unknown, Context = undefined> = {
   ) => void | PluginCleanup;
 };
 
-export type GraphOptions<Node, Context = undefined, Payload = unknown> = {
+export type GraphOptions<Node, Context = undefined, Payload = unknown, Guards extends GuardEntries<Node, Context> = GuardEntries<Node, Context>> = {
   initial?: Node;
   context?: Context;
-  guards?: GuardEntries<Node, Context>;
+
+  guards?: Guards;
+
   middleware?: ReadonlyArray<GraphMiddleware<Node, Payload, Context>>;
   plugins?: ReadonlyArray<GraphPlugin<Node, Payload, Context>>;
 };
@@ -136,6 +162,8 @@ export type TransitionFailureReason =
   | "UNKNOWN_NODE"
   | "TRANSITION_NOT_ALLOWED"
   | "GUARD_REJECTED"
+  | "TRANSITION_PENDING"
+  | "TRANSITION_CANCELLED"
   | "MIDDLEWARE_REJECTED";
 
 export type GoToFailure<Node, Payload = unknown> = {
@@ -154,6 +182,8 @@ export type NextFailureReason =
   | "TERMINAL_NODE"
   | "NO_AVAILABLE_TRANSITIONS"
   | "AMBIGUOUS_TRANSITION"
+  | "TRANSITION_PENDING"
+  | "TRANSITION_CANCELLED"
   | "MIDDLEWARE_REJECTED";
 
 export type NextFailure<Node, Payload = unknown> = {
